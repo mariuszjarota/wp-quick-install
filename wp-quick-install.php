@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WP Quick Install
  * Description: A faster ZIP upload experience on the WordPress Add Plugins screen, with drag and drop.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: Mariusz Jarota
  * Author URI: https://www.mariuszjarota.pl
  * Requires at least: 6.2
