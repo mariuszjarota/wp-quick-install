@@ -1,15 +1,15 @@
 # WP Quick Install
 
-A lightweight WordPress admin plugin that makes the native **Plugins → Add New → Upload Plugin** screen easier to use. Choose a ZIP file or drag it into the upload area, then install it with WordPress' built-in plugin installer.
+A lightweight WordPress admin plugin that adds a dedicated **Plugins → Quick Install** dashboard for installing plugin ZIP archives.
 
 ## Features
 
-- **Drag and drop:** Drop a plugin ZIP directly onto the upload area.
-- **File picker:** Click the upload area to choose a ZIP from your computer.
-- **ZIP validation:** The interface checks the selected file extension before enabling installation.
-- **Native WordPress installation:** The plugin keeps WordPress' own upload form and installation process. It does not implement a separate installer or bypass WordPress permissions.
-- **Lightweight:** CSS and JavaScript are loaded only on the Add Plugins admin screen, and only for users who can upload plugins.
-- **Keyboard accessible:** The upload area can be focused and activated from the keyboard.
+- **Dedicated admin page:** Open Quick Install directly from the WordPress Plugins menu.
+- **Large upload area:** A prominent dropzone designed for drag-and-drop installation.
+- **File picker:** Click the dropzone to select a ZIP from your computer.
+- **Selected file feedback:** Displays the chosen filename and validates the ZIP extension before enabling installation.
+- **Native WordPress installation:** Submits through WordPress' built-in plugin upload endpoint, nonce, capability checks and Plugin_Upgrader. It does not implement a separate installer or bypass WordPress permissions.
+- **Capability restricted:** The page and its assets are available only to users with the `upload_plugins` capability.
 
 ## Requirements
 
@@ -17,59 +17,30 @@ A lightweight WordPress admin plugin that makes the native **Plugins → Add New
 - PHP 7.4 or newer
 - A user account with the `upload_plugins` capability
 
-The project is tested against WordPress 6.2 and 7.1.5, and PHP 7.4, 8.2 and 8.3 in its GitHub Actions workflow.
+The project workflow checks PHP syntax on PHP 7.4, 8.2 and 8.3, and activation/package installation on WordPress 6.2 and 7.1.5.
 
 ## Installation
 
-### Install from a ZIP
-
 1. Download `wp-quick-install.zip` from the [latest GitHub Release](https://github.com/mariuszjarota/wp-quick-install/releases/latest).
 2. In WordPress, open **Plugins → Add New → Upload Plugin**.
-3. Select the downloaded ZIP and install it.
-4. Activate **WP Quick Install**.
+3. Upload the ZIP and activate **WP Quick Install**.
+4. Open **Plugins → Quick Install**.
+5. Drop a plugin ZIP into the large upload area or click it to choose a file.
+6. Click **Install plugin** and continue through WordPress' native installation flow.
 
-### Use the uploader
+## Updates
 
-1. Open **Plugins → Add New → Upload Plugin**.
-2. Select a plugin ZIP using the file picker, or drag the ZIP onto the drop area.
-3. Once a valid ZIP is selected, click **Install plugin**.
-4. Continue through WordPress' normal installation flow.
-
-## Compatibility with WP Updater
-
-WP Quick Install is designed to coexist with [WP Updater](https://github.com/mariuszjarota/wp-updater).
-
-The two plugins have separate responsibilities:
-
-- **WP Quick Install** improves the manual ZIP upload interface on WordPress' native Add Plugins screen.
-- **WP Updater** handles update discovery and delivery for managed plugins, including private GitHub Releases.
-
-WP Quick Install does not modify plugin update transients, rewrite plugin headers, change plugin directory names, or intercept GitHub package downloads. It does not replace WP Updater and is not required for its automatic update mechanism.
-
-For repositories managed by WP Updater, continue to follow the metadata and release-asset naming conventions documented by WP Updater.
+WP Quick Install is distributed through GitHub Releases. It does not include its own automatic update checker and does not require WP Updater. Users can download a newer release and upload it through WordPress when they want to update this plugin.
 
 ## How it works
 
-The plugin enhances the existing WordPress upload form on `plugin-install.php`:
+The dedicated admin page renders a file upload form that submits to WordPress' native `update.php?action=upload-plugin` endpoint. The JavaScript only improves file selection, drag-and-drop feedback and basic extension validation. WordPress remains responsible for authorization, nonce verification, archive handling and plugin installation.
 
-- It adds a drop area around the existing file input.
-- It accepts files with a `.zip` extension.
-- It enables the existing submit control after a valid file is selected.
-- It submits through WordPress' existing upload and plugin installation flow.
-
-The extension check is a convenience for the admin interface, not a security boundary. WordPress remains responsible for validating and processing the uploaded archive.
+The browser-side `.zip` extension check is a convenience, not a security boundary.
 
 ## Development
 
-The repository includes a GitHub Actions workflow at `.github/workflows/release.yml`. It:
-
-1. Runs PHP syntax checks on the supported PHP versions.
-2. Starts clean WordPress environments for the supported WordPress versions and checks that the plugin activates.
-3. Builds the installable archive with the expected `wp-quick-install/` directory structure.
-4. Installs and activates that exact ZIP in clean WordPress environments.
-5. Publishes a GitHub Release with the `wp-quick-install.zip` asset after the checks pass.
-
-To test locally, install the plugin in a WordPress development site and open **Plugins → Add New → Upload Plugin**. Test both selecting a ZIP and dragging one into the drop area.
+The repository includes a GitHub Actions workflow at `.github/workflows/release.yml`. It runs PHP syntax checks, starts clean WordPress environments, checks plugin activation, builds the installable ZIP, installs that exact ZIP on clean WordPress versions, and publishes a GitHub Release after all checks pass.
 
 ## Project structure
 
@@ -88,4 +59,4 @@ wp-quick-install/
 
 ## License
 
-GPL-2.0-or-later. See the plugin source header for details.
+GPL-2.0-or-later.
