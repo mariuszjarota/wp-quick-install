@@ -89,7 +89,7 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --force --tags origin
-          CURRENT="$(sed -n 's/^ \\* Version: \\([0-9][0-9A-Za-z.+-]*\\).*$/\\1/p' wp-quick-install.php | head -n 1)"
+          CURRENT="$(php -r '$s=file_get_contents("wp-quick-install.php"); if (preg_match("/^ \\* Version: ([0-9][0-9A-Za-z.+-]*)/m", $s, $m)) { echo $m[1]; }')"
           test -n "$CURRENT"
           PREVIOUS_TAG="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName --jq '.[0].tagName // ""')"
           if [[ -n "$PREVIOUS_TAG" ]]; then
@@ -109,7 +109,7 @@ jobs:
           fi
           IFS='.' read -r MAJOR MINOR PATCH <<< "$BASE"
           MESSAGES="$(git log --format=%B "$RANGE" 2>/dev/null || true)"
-          if grep -Eiq 'BREAKING CHANGE:|^[a-zA-Z]+(\\([^)]*\\))?!:|\\[major\\]' <<< "$MESSAGES"; then
+          if grep -Eiq 'BREAKING CHANGE:|^[[:alnum:]]+(\\([^)]*\\))?!:|\\[major\\]' <<< "$MESSAGES"; then
             MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0
           elif grep -Eiq '^(feat|feature)(\\([^)]*\\))?:|\\[minor\\]' <<< "$MESSAGES"; then
             MINOR=$((MINOR + 1)); PATCH=0
