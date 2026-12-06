@@ -2,58 +2,44 @@
 	'use strict';
 
 	function initQuickInstall() {
-		var form = document.querySelector('.upload-plugin form.wp-upload-form');
+		var form = document.querySelector('.wp-quick-install-form');
 		if (!form || form.dataset.quickInstallReady === '1') {
 			return;
 		}
 
 		var input = form.querySelector('input[type="file"][name="pluginzip"]');
-		var submit = form.querySelector('input[type="submit"], button[type="submit"]');
-		if (!input || !submit) {
+		var zone = form.querySelector('.wp-quick-install-dropzone');
+		var filename = form.querySelector('.wp-quick-install-filename');
+		var submit = form.querySelector('.wp-quick-install-submit');
+		if (!input || !zone || !filename || !submit) {
 			return;
 		}
 
 		form.dataset.quickInstallReady = '1';
-		input.accept = '.zip,application/zip';
-		input.setAttribute('aria-label', WPQuickInstall.selectPrompt);
 
-		var zone = document.createElement('label');
-		zone.className = 'wp-quick-install-dropzone';
-		zone.setAttribute('for', input.id || 'pluginzip');
-		zone.tabIndex = 0;
-		zone.innerHTML =
-			'<span class="wp-quick-install-icon" aria-hidden="true">↑</span>' +
-			'<strong class="wp-quick-install-title"></strong>' +
-			'<span class="wp-quick-install-hint"></span>' +
-			'<span class="wp-quick-install-filename" aria-live="polite"></span>';
-
-		zone.querySelector('.wp-quick-install-title').textContent = WPQuickInstall.selectPrompt;
-		zone.querySelector('.wp-quick-install-hint').textContent = 'ZIP';
-
-		input.classList.add('wp-quick-install-file-input');
-		form.insertBefore(zone, input);
-		form.appendChild(submit);
-		submit.value = WPQuickInstall.install;
-		submit.disabled = true;
-		submit.classList.add('button-primary', 'wp-quick-install-submit');
+		function setInvalid() {
+			zone.classList.remove('has-file');
+			zone.classList.add('is-invalid');
+			filename.textContent = WPQuickInstall.invalid;
+			submit.disabled = true;
+			submit.textContent = WPQuickInstall.choose;
+			input.value = '';
+		}
 
 		function setFile(file) {
 			if (!file) {
 				return;
 			}
 			if (!/\.zip$/i.test(file.name)) {
-				zone.classList.add('is-invalid');
-				zone.querySelector('.wp-quick-install-filename').textContent = WPQuickInstall.invalid;
-				submit.disabled = true;
-				input.value = '';
+				setInvalid();
 				return;
 			}
 
 			zone.classList.remove('is-invalid');
 			zone.classList.add('has-file');
-			zone.querySelector('.wp-quick-install-filename').textContent =
-				WPQuickInstall.selected + ' ' + file.name;
+			filename.textContent = WPQuickInstall.selected + ' ' + file.name;
 			submit.disabled = false;
+			submit.textContent = WPQuickInstall.install;
 		}
 
 		input.addEventListener('change', function () {
@@ -87,7 +73,7 @@
 				input.files = transfer.files;
 				setFile(files[0]);
 			} catch (error) {
-				zone.querySelector('.wp-quick-install-filename').textContent = WPQuickInstall.invalid;
+				setInvalid();
 			}
 		});
 
@@ -101,8 +87,7 @@
 		form.addEventListener('submit', function (event) {
 			if (!input.files || !input.files.length || !/\.zip$/i.test(input.files[0].name)) {
 				event.preventDefault();
-				zone.classList.add('is-invalid');
-				zone.querySelector('.wp-quick-install-filename').textContent = WPQuickInstall.invalid;
+				setInvalid();
 			}
 		});
 	}
