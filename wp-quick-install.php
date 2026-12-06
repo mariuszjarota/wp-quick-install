@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: WP Quick Install
- * Description: A faster ZIP upload experience on the WordPress Add Plugins screen, with drag and drop.
+ * Description: A dedicated drag-and-drop dashboard for installing plugin ZIP files.
  * Version: 1.1.0
  * Author: Mariusz Jarota
  * Author URI: https://www.mariuszjarota.pl
@@ -18,19 +18,65 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class WP_Quick_Install {
-	const VERSION = '1.0.0';
+	const VERSION = '1.1.0';
+	const PAGE_SLUG = 'wp-quick-install';
 
 	public function __construct() {
+		add_action( 'admin_menu', array( $this, 'register_admin_page' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 	}
 
 	/**
-	 * Load the small uploader UI only on Plugins > Add New.
+	 * Add a dedicated page under the Plugins menu.
+	 */
+	public function register_admin_page() {
+		add_submenu_page(
+			'plugins.php',
+			__( 'Quick Install', 'wp-quick-install' ),
+			__( 'Quick Install', 'wp-quick-install' ),
+			'upload_plugins',
+			self::PAGE_SLUG,
+			array( $this, 'render_admin_page' )
+		);
+	}
+
+	/**
+	 * Render the dedicated ZIP installation dashboard.
+	 */
+	public function render_admin_page() {
+		if ( ! current_user_can( 'upload_plugins' ) ) {
+			wp_die( esc_html__( 'You are not allowed to install plugins on this site.', 'wp-quick-install' ) );
+		}
+		?>
+		<div class="wrap wp-quick-install-page">
+			<h1><?php esc_html_e( 'Quick Install', 'wp-quick-install' ); ?></h1>
+			<p class="wp-quick-install-intro"><?php esc_html_e( 'Install a plugin from a ZIP file. Drop the archive below or choose it from your computer.', 'wp-quick-install' ); ?></p>
+
+			<div class="wp-quick-install-panel">
+				<form class="wp-quick-install-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url( self_admin_url( 'update.php?action=upload-plugin' ) ); ?>">
+					<?php wp_nonce_field( 'plugin-upload' ); ?>
+					<label class="wp-quick-install-dropzone" for="pluginzip" tabindex="0">
+						<span class="wp-quick-install-icon" aria-hidden="true">↑</span>
+						<strong class="wp-quick-install-title"><?php esc_html_e( 'Drag and drop your plugin ZIP here', 'wp-quick-install' ); ?></strong>
+						<span class="wp-quick-install-hint"><?php esc_html_e( 'or click to browse files on your computer', 'wp-quick-install' ); ?></span>
+						<span class="wp-quick-install-filename" aria-live="polite"></span>
+					</label>
+					<input type="file" id="pluginzip" name="pluginzip" accept=".zip,application/zip" />
+					<button type="submit" class="button button-primary wp-quick-install-submit" disabled><?php esc_html_e( 'Choose a ZIP file', 'wp-quick-install' ); ?></button>
+					<p class="wp-quick-install-note"><?php esc_html_e( 'ZIP files only. WordPress will handle the installation using its built-in plugin installer.', 'wp-quick-install' ); ?></p>
+				</form>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Load assets only on the dedicated Quick Install screen.
 	 *
 	 * @param string $hook_suffix Current admin page hook.
 	 */
 	public function enqueue_assets( $hook_suffix ) {
-		if ( 'plugin-install.php' !== $hook_suffix || ! current_user_can( 'upload_plugins' ) ) {
+		if ( 'plugins_page_' . self::PAGE_SLUG !== $hook_suffix || ! current_user_can( 'upload_plugins' ) ) {
 			return;
 		}
 
@@ -53,10 +99,10 @@ final class WP_Quick_Install {
 			'wp-quick-install',
 			'WPQuickInstall',
 			array(
-				'selectPrompt' => __( 'Choose a ZIP file or drop it here', 'wp-quick-install' ),
-				'selected'     => __( 'Selected file:', 'wp-quick-install' ),
-				'invalid'      => __( 'Please choose a valid .zip file.', 'wp-quick-install' ),
-				'install'      => __( 'Install plugin', 'wp-quick-install' ),
+				'selected' => __( 'Selected file:', 'wp-quick-install' ),
+				'invalid'  => __( 'Please choose a valid .zip file.', 'wp-quick-install' ),
+				'install'  => __( 'Install plugin', 'wp-quick-install' ),
+				'choose'   => __( 'Choose a ZIP file', 'wp-quick-install' ),
 			)
 		);
 	}
