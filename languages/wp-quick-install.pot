@@ -1,0 +1,51 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: WP Quick Install 1.2.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en_US\n"
+
+msgid "Quick Install"
+msgstr ""
+
+msgid "You are not allowed to install plugins on this site."
+msgstr ""
+
+msgid "You are not allowed to install themes on this site."
+msgstr ""
+
+msgid "Install a plugin from a ZIP file. Drop the archive below or choose it from your computer."
+msgstr ""
+
+msgid "Install a theme from a ZIP file. Drop the archive below or choose it from your computer."
+msgstr ""
+
+msgid "Drag and drop your plugin ZIP here"
+msgstr ""
+
+msgid "Drag and drop your theme ZIP here"
+msgstr ""
+
+msgid "or click to browse files on your computer"
+msgstr ""
+
+msgid "Choose a ZIP file"
+msgstr ""
+
+msgid "ZIP files only. WordPress will handle the installation using its built-in plugin installer."
+msgstr ""
+
+msgid "ZIP files only. WordPress will handle the installation using its built-in theme installer."
+msgstr ""
+
+msgid "Selected file:"
+msgstr ""
+
+msgid "Please choose a valid .zip file."
+msgstr ""
+
+msgid "Install plugin"
+msgstr ""
+
+msgid "Install theme"
+msgstr ""
