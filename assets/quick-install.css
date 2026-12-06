@@ -1,0 +1,103 @@
+.upload-plugin .install-help {
+	margin: 12px 0 16px;
+	font-size: 13px;
+}
+
+.upload-plugin form.wp-upload-form {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 12px;
+	max-width: 620px;
+	padding: 0;
+}
+
+.wp-quick-install-dropzone {
+	box-sizing: border-box;
+	display: flex;
+	width: 100%;
+	min-height: 190px;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 9px;
+	padding: 28px;
+	border: 2px dashed #a7aaad;
+	border-radius: 10px;
+	background: #fff;
+	color: #1d2327;
+	text-align: center;
+	cursor: pointer;
+	transition: border-color .15s ease, background-color .15s ease;
+}
+
+.wp-quick-install-dropzone:hover,
+.wp-quick-install-dropzone:focus,
+.wp-quick-install-dropzone.is-dragover {
+	border-color: #2271b1;
+	background: #f0f6fc;
+	outline: none;
+}
+
+.wp-quick-install-dropzone.has-file {
+	border-color: #00a32a;
+	background: #f6fff8;
+}
+
+.wp-quick-install-dropzone.is-invalid {
+	border-color: #d63638;
+	background: #fcf0f1;
+}
+
+.wp-quick-install-icon {
+	display: grid;
+	width: 42px;
+	height: 42px;
+	place-items: center;
+	border-radius: 50%;
+	background: #f0f0f1;
+	color: #2271b1;
+	font-size: 28px;
+	line-height: 1;
+}
+
+.wp-quick-install-title {
+	font-size: 15px;
+}
+
+.wp-quick-install-hint,
+.wp-quick-install-filename {
+	color: #646970;
+	font-size: 12px;
+}
+
+.wp-quick-install-filename:empty {
+	display: none;
+}
+
+.wp-quick-install-file-input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	clip-path: inset(50%);
+}
+
+.wp-quick-install-submit {
+	min-width: 150px;
+	min-height: 36px !important;
+}
+
+.wp-quick-install-submit:disabled {
+	opacity: .55;
+	cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+	.wp-quick-install-dropzone {
+		min-height: 160px;
+		padding: 20px;
+	}
+}
