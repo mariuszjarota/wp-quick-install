@@ -1,0 +1,52 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: WP Quick Install 1.2.0\n"
+"Language: pl_PL\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "Quick Install"
+msgstr "Szybka instalacja"
+
+msgid "You are not allowed to install plugins on this site."
+msgstr "Nie masz uprawnień do instalowania wtyczek w tej witrynie."
+
+msgid "You are not allowed to install themes on this site."
+msgstr "Nie masz uprawnień do instalowania motywów w tej witrynie."
+
+msgid "Install a plugin from a ZIP file. Drop the archive below or choose it from your computer."
+msgstr "Zainstaluj wtyczkę z pliku ZIP. Przeciągnij archiwum w wyznaczone miejsce lub wybierz je z komputera."
+
+msgid "Install a theme from a ZIP file. Drop the archive below or choose it from your computer."
+msgstr "Zainstaluj motyw z pliku ZIP. Przeciągnij archiwum w wyznaczone miejsce lub wybierz je z komputera."
+
+msgid "Drag and drop your plugin ZIP here"
+msgstr "Przeciągnij tutaj plik ZIP wtyczki"
+
+msgid "Drag and drop your theme ZIP here"
+msgstr "Przeciągnij tutaj plik ZIP motywu"
+
+msgid "or click to browse files on your computer"
+msgstr "lub kliknij, aby wybrać plik z komputera"
+
+msgid "Choose a ZIP file"
+msgstr "Wybierz plik ZIP"
+
+msgid "ZIP files only. WordPress will handle the installation using its built-in plugin installer."
+msgstr "Tylko pliki ZIP. Instalacją zajmie się wbudowany instalator wtyczek WordPressa."
+
+msgid "ZIP files only. WordPress will handle the installation using its built-in theme installer."
+msgstr "Tylko pliki ZIP. Instalacją zajmie się wbudowany instalator motywów WordPressa."
+
+msgid "Selected file:"
+msgstr "Wybrany plik:"
+
+msgid "Please choose a valid .zip file."
+msgstr "Wybierz prawidłowy plik .zip."
+
+msgid "Install plugin"
+msgstr "Zainstaluj wtyczkę"
+
+msgid "Install theme"
+msgstr "Zainstaluj motyw"
