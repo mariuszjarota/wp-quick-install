@@ -8,7 +8,7 @@
 		}
 
 		var input = form.querySelector('input[type="file"][name="pluginzip"]');
-		var submit = form.querySelector('[name="install-plugin-submit"]');
+		var submit = form.querySelector('input[type="submit"], button[type="submit"]');
 		if (!input || !submit) {
 			return;
 		}
