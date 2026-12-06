@@ -1,0 +1,36 @@
+name: Plugin CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.4'
+          tools: none
+      - name: PHP syntax
+        run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
+      - name: Build installable ZIP
+        run: |
+          mkdir -p dist
+          zip -r dist/wp-quick-install.zip wp-quick-install.php assets readme.txt
+      - name: Verify ZIP
+        run: |
+          unzip -t dist/wp-quick-install.zip
+          unzip -l dist/wp-quick-install.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wp-quick-install
+          path: dist/wp-quick-install.zip
+          if-no-files-found: error
