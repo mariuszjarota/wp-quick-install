@@ -109,9 +109,9 @@ jobs:
           fi
           IFS='.' read -r MAJOR MINOR PATCH <<< "$BASE"
           MESSAGES="$(git log --format=%B "$RANGE" 2>/dev/null || true)"
-          if grep -Eiq 'BREAKING CHANGE:|^[[:alnum:]]+(\\([^)]*\\))?!:|\\[major\\]' <<< "$MESSAGES"; then
+          if grep -Eiq 'BREAKING CHANGE:|^[[:alnum:]]+(\([^)]*\))?!:|\[major\]' <<< "$MESSAGES"; then
             MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0
-          elif grep -Eiq '^(feat|feature)(\\([^)]*\\))?:|\\[minor\\]' <<< "$MESSAGES"; then
+          elif grep -Eiq '^(feat|feature)(\([^)]*\))?:|\[minor\]' <<< "$MESSAGES"; then
             MINOR=$((MINOR + 1)); PATCH=0
           else
             PATCH=$((PATCH + 1))
