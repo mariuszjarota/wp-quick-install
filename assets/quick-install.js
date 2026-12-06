@@ -2,93 +2,97 @@
 	'use strict';
 
 	function initQuickInstall() {
-		var form = document.querySelector('.wp-quick-install-form');
-		if (!form || form.dataset.quickInstallReady === '1') {
-			return;
-		}
-
-		var input = form.querySelector('input[type="file"][name="pluginzip"]');
-		var zone = form.querySelector('.wp-quick-install-dropzone');
-		var filename = form.querySelector('.wp-quick-install-filename');
-		var submit = form.querySelector('.wp-quick-install-submit');
-		if (!input || !zone || !filename || !submit) {
-			return;
-		}
-
-		form.dataset.quickInstallReady = '1';
-
-		function setInvalid() {
-			zone.classList.remove('has-file');
-			zone.classList.add('is-invalid');
-			filename.textContent = WPQuickInstall.invalid;
-			submit.disabled = true;
-			submit.textContent = WPQuickInstall.choose;
-			input.value = '';
-		}
-
-		function setFile(file) {
-			if (!file) {
-				return;
-			}
-			if (!/\.zip$/i.test(file.name)) {
-				setInvalid();
+		var forms = document.querySelectorAll('.wp-quick-install-form');
+		forms.forEach(function (form) {
+			if (form.dataset.quickInstallReady === '1') {
 				return;
 			}
 
-			zone.classList.remove('is-invalid');
-			zone.classList.add('has-file');
-			filename.textContent = WPQuickInstall.selected + ' ' + file.name;
-			submit.disabled = false;
-			submit.textContent = WPQuickInstall.install;
-		}
+			var input = form.querySelector('input[type="file"]');
+			var zone = form.querySelector('.wp-quick-install-dropzone');
+			var filename = form.querySelector('.wp-quick-install-filename');
+			var submit = form.querySelector('.wp-quick-install-submit');
+			if (!input || !zone || !filename || !submit) {
+				return;
+			}
 
-		input.addEventListener('change', function () {
-			setFile(input.files && input.files[0]);
-		});
+			form.dataset.quickInstallReady = '1';
+			var type = form.getAttribute('data-quick-install-type');
+			var installLabel = type === 'theme' ? WPQuickInstall.installTheme : WPQuickInstall.installPlugin;
 
-		['dragenter', 'dragover'].forEach(function (eventName) {
-			zone.addEventListener(eventName, function (event) {
-				event.preventDefault();
-				event.stopPropagation();
-				zone.classList.add('is-dragover');
+			function setInvalid() {
+				zone.classList.remove('has-file');
+				zone.classList.add('is-invalid');
+				filename.textContent = WPQuickInstall.invalid;
+				submit.disabled = true;
+				submit.textContent = WPQuickInstall.choose;
+				input.value = '';
+			}
+
+			function setFile(file) {
+				if (!file) {
+					return;
+				}
+				if (!/\.zip$/i.test(file.name)) {
+					setInvalid();
+					return;
+				}
+
+				zone.classList.remove('is-invalid');
+				zone.classList.add('has-file');
+				filename.textContent = WPQuickInstall.selected + ' ' + file.name;
+				submit.disabled = false;
+				submit.textContent = installLabel;
+			}
+
+			input.addEventListener('change', function () {
+				setFile(input.files && input.files[0]);
 			});
-		});
 
-		['dragleave', 'drop'].forEach(function (eventName) {
-			zone.addEventListener(eventName, function (event) {
-				event.preventDefault();
-				event.stopPropagation();
-				zone.classList.remove('is-dragover');
+			['dragenter', 'dragover'].forEach(function (eventName) {
+				zone.addEventListener(eventName, function (event) {
+					event.preventDefault();
+					event.stopPropagation();
+					zone.classList.add('is-dragover');
+				});
 			});
-		});
 
-		zone.addEventListener('drop', function (event) {
-			var files = event.dataTransfer && event.dataTransfer.files;
-			if (!files || !files.length) {
-				return;
-			}
-			try {
-				var transfer = new DataTransfer();
-				transfer.items.add(files[0]);
-				input.files = transfer.files;
-				setFile(files[0]);
-			} catch (error) {
-				setInvalid();
-			}
-		});
+			['dragleave', 'drop'].forEach(function (eventName) {
+				zone.addEventListener(eventName, function (event) {
+					event.preventDefault();
+					event.stopPropagation();
+					zone.classList.remove('is-dragover');
+				});
+			});
 
-		zone.addEventListener('keydown', function (event) {
-			if (event.key === 'Enter' || event.key === ' ') {
-				event.preventDefault();
-				input.click();
-			}
-		});
+			zone.addEventListener('drop', function (event) {
+				var files = event.dataTransfer && event.dataTransfer.files;
+				if (!files || !files.length) {
+					return;
+				}
+				try {
+					var transfer = new DataTransfer();
+					transfer.items.add(files[0]);
+					input.files = transfer.files;
+					setFile(files[0]);
+				} catch (error) {
+					setInvalid();
+				}
+			});
 
-		form.addEventListener('submit', function (event) {
-			if (!input.files || !input.files.length || !/\.zip$/i.test(input.files[0].name)) {
-				event.preventDefault();
-				setInvalid();
-			}
+			zone.addEventListener('keydown', function (event) {
+				if (event.key === 'Enter' || event.key === ' ') {
+					event.preventDefault();
+					input.click();
+				}
+			});
+
+			form.addEventListener('submit', function (event) {
+				if (!input.files || !input.files.length || !/\.zip$/i.test(input.files[0].name)) {
+					event.preventDefault();
+					setInvalid();
+				}
+			});
 		});
 	}
 
