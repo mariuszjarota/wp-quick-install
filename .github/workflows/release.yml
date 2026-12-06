@@ -1,0 +1,261 @@
+name: Build, test and publish release
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wp-quick-install-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  php:
+    name: PHP ${{ matrix.php }} syntax
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.2', '8.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - name: Lint PHP files
+        run: find . -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l
+
+  wordpress:
+    name: WordPress ${{ matrix.wordpress }} install test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        wordpress: ['6.2', '7.1.5']
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure WordPress test environment
+        run: |
+          cat > .wp-env.json <<'JSON'
+          {
+            "core": "WordPress/WordPress#${{ matrix.wordpress }}",
+            "plugins": ["."],
+            "testsEnvironment": false
+          }
+          JSON
+      - name: Start WordPress
+        run: npx --yes --package=@wordpress/env wp-env start
+      - name: Activate plugin and verify it loads
+        run: |
+          npx --yes --package=@wordpress/env wp-env run cli wp plugin activate wp-quick-install
+          npx --yes --package=@wordpress/env wp-env run cli wp eval '
+            if ( ! class_exists( "WP_Quick_Install" ) ) {
+              fwrite( STDERR, "WP Quick Install class did not load.\\n" );
+              exit( 1 );
+            }
+            if ( ! is_plugin_active( "wp-quick-install/wp-quick-install.php" ) ) {
+              fwrite( STDERR, "WP Quick Install is not active.\\n" );
+              exit( 1 );
+            }
+            echo "WP Quick Install activated successfully.\\n";
+          '
+      - name: Stop WordPress
+        if: always()
+        run: npx --yes --package=@wordpress/env wp-env stop || true
+
+  build:
+    name: Build immutable release candidate
+    if: github.event_name != 'pull_request'
+    needs: [php, wordpress]
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+      previous_tag: ${{ steps.version.outputs.previous_tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Calculate semantic version from published release
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --force --tags origin
+          CURRENT="$(sed -n 's/^ \\* Version: \\([0-9][0-9A-Za-z.+-]*\\).*$/\\1/p' wp-quick-install.php | head -n 1)"
+          test -n "$CURRENT"
+          PREVIOUS_TAG="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName --jq '.[0].tagName // ""')"
+          if [[ -n "$PREVIOUS_TAG" ]]; then
+            BASE="${PREVIOUS_TAG#v}"
+            RANGE="$PREVIOUS_TAG..HEAD"
+            CHANGES="$(git diff --name-only "$PREVIOUS_TAG" HEAD -- '*.php' 'assets/**' 'readme.txt')"
+            if [[ -z "$CHANGES" ]]; then
+              echo "No plugin source or asset changes since the last release."
+              echo "value=$CURRENT" >> "$GITHUB_OUTPUT"
+              echo "previous_tag=$PREVIOUS_TAG" >> "$GITHUB_OUTPUT"
+              echo "skip_release=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          else
+            BASE="$CURRENT"
+            RANGE="HEAD"
+          fi
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$BASE"
+          MESSAGES="$(git log --format=%B "$RANGE" 2>/dev/null || true)"
+          if grep -Eiq 'BREAKING CHANGE:|^[a-zA-Z]+(\\([^)]*\\))?!:|\\[major\\]' <<< "$MESSAGES"; then
+            MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0
+          elif grep -Eiq '^(feat|feature)(\\([^)]*\\))?:|\\[minor\\]' <<< "$MESSAGES"; then
+            MINOR=$((MINOR + 1)); PATCH=0
+          else
+            PATCH=$((PATCH + 1))
+          fi
+          VERSION="$MAJOR.$MINOR.$PATCH"
+          VERSION="$VERSION" php -r '
+            $p = "wp-quick-install.php";
+            $s = file_get_contents($p);
+            $v = getenv("VERSION");
+            $s = preg_replace_callback("/^( \\* Version: )[0-9]+\\.[0-9]+\\.[0-9]+.*$/m", function ($m) use ($v) { return $m[1] . $v; }, $s, 1, $count);
+            if (1 !== $count) { fwrite(STDERR, "Could not update plugin version header.\\n"); exit(1); }
+            file_put_contents($p, $s);
+          '
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "previous_tag=$PREVIOUS_TAG" >> "$GITHUB_OUTPUT"
+          echo "skip_release=false" >> "$GITHUB_OUTPUT"
+      - name: Build installable ZIP
+        run: |
+          set -euo pipefail
+          SLUG="${GITHUB_REPOSITORY#*/}"
+          mkdir -p "dist/$SLUG"
+          rsync -a ./ "dist/$SLUG/" --exclude '.git' --exclude '.github' --exclude 'dist' --exclude '.wp-env*' --exclude 'node_modules'
+          cd dist
+          zip -qr "$SLUG.zip" "$SLUG"
+          unzip -t "$SLUG.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wordpress-build
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  packaged-compatibility:
+    name: Install release ZIP on WordPress ${{ matrix.wordpress }}
+    if: needs.build.outputs.skip_release != 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        wordpress: ['6.2', '7.1.5']
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: wordpress-build
+          path: dist
+      - name: Validate release ZIP
+        run: |
+          set -euo pipefail
+          test -s dist/wp-quick-install.zip
+          unzip -t dist/wp-quick-install.zip
+          unzip -q dist/wp-quick-install.zip -d extracted
+          test -f extracted/wp-quick-install/wp-quick-install.php
+          test -f extracted/wp-quick-install/assets/quick-install.js
+          HEADER_VERSION="$(grep -m1 'Version:' extracted/wp-quick-install/wp-quick-install.php | awk -F': ' '{print $2}')"
+          test "$HEADER_VERSION" = "${{ needs.build.outputs.version }}"
+      - name: Configure clean WordPress
+        run: |
+          cat > .wp-env.json <<'JSON'
+          {
+            "core": "WordPress/WordPress#${{ matrix.wordpress }}",
+            "plugins": [],
+            "testsEnvironment": false
+          }
+          JSON
+      - name: Start WordPress
+        run: npx --yes --package=@wordpress/env wp-env start
+      - name: Install exact ZIP and activate
+        run: |
+          CLI_CONTAINER="$(docker ps --filter 'label=com.docker.compose.service=cli' --format '{{.ID}}' | head -n 1)"
+          test -n "$CLI_CONTAINER"
+          docker cp dist/wp-quick-install.zip "$CLI_CONTAINER:/tmp/wp-quick-install.zip"
+          npx --yes --package=@wordpress/env wp-env run cli wp plugin install /tmp/wp-quick-install.zip --activate
+          npx --yes --package=@wordpress/env wp-env run cli wp eval '
+            if ( ! class_exists( "WP_Quick_Install" ) || ! is_plugin_active( "wp-quick-install/wp-quick-install.php" ) ) {
+              fwrite( STDERR, "Packaged plugin failed to load or activate.\\n" ); exit( 1 );
+            }
+            echo "Packaged ZIP installed and activated.\\n";
+          '
+      - name: Stop WordPress
+        if: always()
+        run: npx --yes --package=@wordpress/env wp-env stop || true
+
+  publish:
+    name: Publish tested GitHub Release
+    if: needs.build.outputs.skip_release != 'true'
+    needs: [build, packaged-compatibility]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Commit version, tag and push
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "$GITHUB_REF_NAME"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          VERSION="$VERSION" php -r '
+            $p = "wp-quick-install.php";
+            $s = file_get_contents($p);
+            $v = getenv("VERSION");
+            $s = preg_replace_callback("/^( \\* Version: )[0-9]+\\.[0-9]+\\.[0-9]+.*$/m", function ($m) use ($v) { return $m[1] . $v; }, $s, 1, $count);
+            if (1 !== $count) { fwrite(STDERR, "Could not write release version.\\n"); exit(1); }
+            file_put_contents($p, $s);
+          '
+          git add wp-quick-install.php
+          if ! git diff --cached --quiet; then git commit -m "chore(release): v$VERSION [skip ci]"; fi
+          git tag "v$VERSION"
+          git push --atomic origin "HEAD:refs/heads/$GITHUB_REF_NAME" "refs/tags/v$VERSION"
+      - uses: actions/download-artifact@v4
+        with:
+          name: wordpress-build
+          path: dist
+      - name: Publish tested ZIP asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.build.outputs.version }}
+          name: WP Quick Install v${{ needs.build.outputs.version }}
+          files: dist/wp-quick-install.zip
+          generate_release_notes: true
+          make_latest: true
+
+  pull-request-build:
+    if: github.event_name == 'pull_request'
+    needs: [php, wordpress]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build PR ZIP
+        run: |
+          mkdir -p dist/wp-quick-install
+          rsync -a ./ dist/wp-quick-install/ --exclude '.git' --exclude '.github' --exclude 'dist' --exclude '.wp-env*'
+          cd dist
+          zip -qr wp-quick-install.zip wp-quick-install
+          unzip -t wp-quick-install.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wordpress-pr-build
+          path: dist/wp-quick-install.zip
