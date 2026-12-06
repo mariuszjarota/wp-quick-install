@@ -36,7 +36,7 @@ final class WP_Quick_Install {
 	 * Provide Polish UI strings even when a language pack has not been installed separately.
 	 */
 	public function translate_polish_strings( $translation, $text, $domain ) {
-		if ( 'wp-quick-install' !== $domain || ! str_starts_with( determine_locale(), 'pl_' ) && 'pl' !== determine_locale() ) {
+		if ( 'wp-quick-install' !== $domain || 0 !== strpos( determine_locale(), 'pl_' ) && 'pl' !== determine_locale() ) {
 			return $translation;
 		}
 
