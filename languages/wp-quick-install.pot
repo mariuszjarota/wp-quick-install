@@ -62,5 +62,11 @@ msgstr ""
 msgid "Installation failed."
 msgstr ""
 
+msgid "Plugin"
+msgstr ""
+
+msgid "Theme"
+msgstr ""
+
 msgid "Installed successfully: %1$d of %2$d."
 msgstr ""
