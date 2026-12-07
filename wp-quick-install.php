@@ -68,6 +68,9 @@ final class WP_Quick_Install {
 			'Installation results' => 'Wyniki instalacji',
 			'Installation completed.' => 'Instalacja zakończona.',
 			'Installation failed.' => 'Instalacja nie powiodła się.',
+			'Plugin' => 'Wtyczka',
+			'Theme' => 'Motyw',
+			'Installed successfully: %1$d of %2$d.' => 'Pomyślnie zainstalowano: %1$d z %2$d.',
 		);
 
 		return isset( $strings[ $text ] ) ? $strings[ $text ] : $translation;
@@ -287,7 +290,7 @@ final class WP_Quick_Install {
 			if ( $success ) {
 				$successes++;
 			}
-			$type_label = isset( $result['type'] ) ? $result['type'] : 'ZIP';
+			$type_label = isset( $result['type'] ) ? ( 'plugin' === $result['type'] ? __( 'Plugin', 'wp-quick-install' ) : __( 'Theme', 'wp-quick-install' ) ) : 'ZIP';
 			echo '<li><strong>' . esc_html( $result['name'] ) . '</strong> — ' . esc_html( $result['message'] ) . ' <span>(' . esc_html( $type_label ) . ')</span></li>';
 		}
 		echo '</ul><p>' . esc_html( sprintf( __( 'Installed successfully: %1$d of %2$d.', 'wp-quick-install' ), $successes, count( $results ) ) ) . '</p></div>';
