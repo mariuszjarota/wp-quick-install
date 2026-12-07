@@ -1,56 +1,40 @@
 === WP Quick Install ===
 Contributors: mariuszjarota
-Tags: plugin installer, theme installer, upload, zip, quick install
+Tags: plugin installer, theme installer, bulk install, upload, zip
 Requires at least: 6.2
 Tested up to: 7.1.5
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.5.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-A dedicated drag-and-drop dashboard for installing WordPress plugin and theme ZIP files.
+Install multiple plugin and theme ZIP files in one operation. Each archive is detected independently and sent to the matching WordPress installer.
 
 == Description ==
 
-WP Quick Install adds a separate **Quick Install** screen to both the Plugins and Appearance menus.
-
-* **Plugins → Quick Install** installs plugin ZIP archives.
-* **Appearance → Quick Install** installs theme ZIP archives.
-* Large drag-and-drop area and a standard file picker.
-* Displays the selected filename and validates the ZIP extension before submission.
-* Uses WordPress' native plugin and theme upload endpoints and their built-in installers.
-* Restricts each screen to the appropriate WordPress capability.
-* Polish interface strings are provided automatically when the WordPress site language is Polish. All interface strings use the `wp-quick-install` text domain.
+Both Quick Install screens accept both plugins and themes. Select or drag multiple ZIP archives; WP Quick Install checks the archive contents for a plugin header or theme style.css header, then calls the matching native WordPress upgrader. Mixed plugin/theme batches are supported and individual results are displayed.
 
 == Installation ==
 
-1. Upload the plugin ZIP through Plugins → Add New → Upload Plugin.
-2. Activate WP Quick Install.
-3. Open Plugins → Quick Install to install a plugin, or Appearance → Quick Install to install a theme.
-4. Drop a ZIP archive into the upload area or click it to choose a file.
-5. Click the install button and continue through WordPress' native installation flow.
+1. Install and activate WP Quick Install.
+2. Open Plugins → Quick Install or Appearance → Quick Install.
+3. Select several ZIP archives or drag and drop them together.
+4. Click Install selected files and review the per-archive results.
 
 == Frequently Asked Questions ==
 
-= Does this plugin install themes as well as plugins? =
+= Can I upload themes from Plugins → Quick Install? =
+Yes. The installer detects the ZIP contents. The same applies to plugin ZIP files uploaded from Appearance → Quick Install.
 
-Yes. Use Plugins → Quick Install for plugins and Appearance → Quick Install for themes.
+= Can I install plugins and themes together? =
+Yes. Each archive is independently detected and handled by the matching WordPress upgrader.
 
-= Does it use the native WordPress installer? =
-
-Yes. Plugin archives are submitted to `update.php?action=upload-plugin` using the `pluginzip` field and `plugin-upload` nonce. Theme archives are submitted to `update.php?action=upload-theme` using the `themezip` field and `theme-upload` nonce. WordPress handles authorization, archive processing and installation.
-
-= Is the ZIP extension check a security feature? =
-
-No. It is a convenience for the user. WordPress performs the actual upload and archive validation.
+= What permissions are needed? =
+The account must have the WordPress capability required by the detected archive type: upload_plugins for plugins and install_themes for themes.
 
 == Changelog ==
 
-= 1.2.0 =
-* Added a dedicated theme installation screen under Appearance.
-* Added Polish interface translations.
-* Generalized drag-and-drop handling for plugin and theme ZIP uploads.
-
-= 1.1.0 =
-* Added a dedicated plugin installation screen under Plugins.
-* Added drag-and-drop ZIP selection and a native WordPress upload flow.
+= 1.5.0 =
+* Added multi-file selection and multi-archive drag and drop.
+* Added automatic plugin/theme detection and mixed batch installation.
+* Added per-archive result reporting.
