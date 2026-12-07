@@ -1,52 +1,32 @@
 # WP Quick Install
 
-A lightweight WordPress admin plugin that adds dedicated **Quick Install** dashboards for installing plugin and theme ZIP archives.
+A lightweight WordPress admin plugin for installing one or many plugin and theme ZIP archives from either Quick Install screen.
 
 ## Features
 
-- **Plugins → Quick Install:** install plugin ZIP files.
-- **Appearance → Quick Install:** install theme ZIP files.
-- **Large upload area:** drag and drop an archive or click to open the file picker.
-- **Selected file feedback:** displays the chosen filename and checks the ZIP extension before enabling installation.
-- **Native WordPress installers:** plugin uploads use update.php?action=upload-plugin; theme uploads use update.php?action=upload-theme.
-- **Localized interface:** all UI strings use the wp-quick-install text domain. Polish translations are included in the plugin, so both menu entries and screens display **Szybka instalacja** when WordPress is set to Polish.
-- **Capability restricted:** plugin installation requires upload_plugins; theme installation requires install_themes.
+- **Plugins → Quick Install** and **Appearance → Quick Install** both accept plugins and themes.
+- Select several ZIP archives at once or drag and drop multiple archives into the upload area.
+- Automatically detects each archive independently using its plugin header or theme `style.css` header.
+- Mixed batches are supported: plugins use `Plugin_Upgrader`, themes use `Theme_Upgrader`.
+- Each archive reports its own result; an invalid archive does not prevent other valid archives from being processed.
+- Uses WordPress capabilities and nonce verification; users must have permission for the detected archive type.
+- Polish interface strings are included.
 
 ## Requirements
 
 - WordPress 6.2 or newer
 - PHP 7.4 or newer
-
-The project workflow checks PHP syntax on PHP 7.4, 8.2 and 8.3, and activation/package installation on WordPress 6.2 and 7.1.5.
+- PHP ZipArchive extension
 
 ## Installation
 
-1. Download wp-quick-install.zip from the latest GitHub Release.
-2. In WordPress, open **Plugins → Add New → Upload Plugin**.
-3. Upload the ZIP and activate **WP Quick Install**.
-4. Open **Plugins → Quick Install** to install plugins, or **Appearance → Quick Install** to install themes.
-5. Drop a ZIP archive into the upload area or click it to choose a file.
-6. Click the install button and continue through WordPress' native installation flow.
+Install and activate WP Quick Install, then open **Plugins → Quick Install** or **Appearance → Quick Install**. Choose multiple ZIP files with the file picker or drag several ZIP files into the drop area, then select **Install selected files**.
 
-## Localization
+## How detection works
 
-The plugin loads translations from its languages directory and includes a Polish string mapping for pl_PL and other Polish locales. The text domain is wp-quick-install.
+The installer inspects the ZIP contents. A plugin archive must contain a plugin PHP file with a WordPress plugin header. A theme archive must contain a top-level theme directory with a `style.css` file containing a `Theme Name` header. The screen where files are uploaded does not determine the installation type.
 
-## Updates
-
-WP Quick Install is distributed through GitHub Releases. It does not include its own automatic update checker and does not require WP Updater.
-
-## How it works
-
-The plugin provides two separate admin screens:
-- Plugin uploads submit to WordPress' native update.php?action=upload-plugin endpoint with the pluginzip field and plugin-upload nonce.
-- Theme uploads submit to WordPress' native update.php?action=upload-theme endpoint with the themezip field and theme-upload nonce.
-
-The JavaScript only improves file selection, drag-and-drop feedback and basic extension validation. WordPress remains responsible for authorization, nonce verification, archive handling and installation. The browser-side ZIP extension check is not a security boundary.
-
-## Development
-
-The repository includes a GitHub Actions workflow at .github/workflows/release.yml. It runs PHP syntax checks, starts clean WordPress environments, checks plugin activation, builds the installable ZIP, installs that exact ZIP on clean WordPress versions, and publishes a GitHub Release after all checks pass.
+Each recognized archive is sent to the corresponding native WordPress upgrader. The type is never inferred solely from its filename or from the menu where the user started.
 
 ## License
 
