@@ -1,10 +1,9 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: WP Quick Install 1.2.0\n"
-"Language: pl_PL\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+"Project-Id-Version: WP Quick Install 1.5.0\\n"
+"Language: pl_PL\\n"
+"Content-Type: text/plain; charset=UTF-8\\n"
+"Content-Transfer-Encoding: 8bit\\n"
 
 msgid "Quick Install"
 msgstr "Szybka instalacja"
@@ -15,29 +14,20 @@ msgstr "Nie masz uprawnień do instalowania wtyczek w tej witrynie."
 msgid "You are not allowed to install themes on this site."
 msgstr "Nie masz uprawnień do instalowania motywów w tej witrynie."
 
-msgid "Install a plugin from a ZIP file. Drop the archive below or choose it from your computer."
-msgstr "Zainstaluj wtyczkę z pliku ZIP. Przeciągnij archiwum w wyznaczone miejsce lub wybierz je z komputera."
-
-msgid "Install a theme from a ZIP file. Drop the archive below or choose it from your computer."
-msgstr "Zainstaluj motyw z pliku ZIP. Przeciągnij archiwum w wyznaczone miejsce lub wybierz je z komputera."
+msgid "You can select multiple plugin and theme archives. Each archive will be detected and installed as the correct type."
+msgstr "Możesz wybrać wiele archiwów wtyczek i motywów. Każde archiwum zostanie rozpoznane i zainstalowane we właściwy sposób."
 
 msgid "Drag and drop your plugin ZIP here"
-msgstr "Przeciągnij tutaj plik ZIP wtyczki"
-
-msgid "Drag and drop your theme ZIP here"
-msgstr "Przeciągnij tutaj plik ZIP motywu"
+msgstr "Przeciągnij tutaj pliki ZIP wtyczek lub motywów"
 
 msgid "or click to browse files on your computer"
-msgstr "lub kliknij, aby wybrać plik z komputera"
+msgstr "lub kliknij, aby wybrać pliki z komputera"
 
 msgid "Choose a ZIP file"
-msgstr "Wybierz plik ZIP"
+msgstr "Wybierz pliki ZIP"
 
-msgid "ZIP files only. WordPress will handle the installation using its built-in plugin installer."
-msgstr "Tylko pliki ZIP. Instalacją zajmie się wbudowany instalator wtyczek WordPressa."
-
-msgid "ZIP files only. WordPress will handle the installation using its built-in theme installer."
-msgstr "Tylko pliki ZIP. Instalacją zajmie się wbudowany instalator motywów WordPressa."
+msgid "ZIP archives selected:"
+msgstr "Wybrane archiwa ZIP:"
 
 msgid "Selected file:"
 msgstr "Wybrany plik:"
@@ -45,8 +35,32 @@ msgstr "Wybrany plik:"
 msgid "Please choose a valid .zip file."
 msgstr "Wybierz prawidłowy plik .zip."
 
+msgid "Invalid ZIP archive."
+msgstr "Nieprawidłowe archiwum ZIP."
+
+msgid "Unsupported archive: neither a plugin nor a theme was found."
+msgstr "Nieobsługiwane archiwum: nie znaleziono wtyczki ani motywu."
+
+msgid "Batch installation requires permission to install both plugins and themes."
+msgstr "Instalacja mieszana wymaga uprawnień do instalowania wtyczek i motywów."
+
+msgid "Install selected files"
+msgstr "Zainstaluj wybrane pliki"
+
 msgid "Install plugin"
 msgstr "Zainstaluj wtyczkę"
 
 msgid "Install theme"
 msgstr "Zainstaluj motyw"
+
+msgid "Installation results"
+msgstr "Wyniki instalacji"
+
+msgid "Installation completed."
+msgstr "Instalacja zakończona."
+
+msgid "Installation failed."
+msgstr "Instalacja nie powiodła się."
+
+msgid "Installed successfully: %1$d of %2$d."
+msgstr "Pomyślnie zainstalowano: %1$d z %2$d."
