@@ -63,5 +63,11 @@ msgstr "Instalacja zakończona."
 msgid "Installation failed."
 msgstr "Instalacja nie powiodła się."
 
+msgid "Plugin"
+msgstr "Wtyczka"
+
+msgid "Theme"
+msgstr "Motyw"
+
 msgid "Installed successfully: %1$d of %2$d."
 msgstr "Pomyślnie zainstalowano: %1$d z %2$d."
