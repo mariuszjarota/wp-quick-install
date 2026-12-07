@@ -49,6 +49,7 @@ final class WP_Quick_Install {
 			'Install a plugin from a ZIP file. Drop the archive below or choose it from your computer.' => 'Zainstaluj wtyczkę z pliku ZIP. Przeciągnij archiwum w wyznaczone miejsce lub wybierz je z komputera.',
 			'Install a theme from a ZIP file. Drop the archive below or choose it from your computer.' => 'Zainstaluj motyw z pliku ZIP. Przeciągnij archiwum w wyznaczone miejsce lub wybierz je z komputera.',
 			'Drag and drop your plugin ZIP here' => 'Przeciągnij tutaj plik ZIP wtyczki',
+			'Drag and drop plugin or theme ZIP files here' => 'Przeciągnij tutaj pliki ZIP wtyczek lub motywów',
 			'Drag and drop your theme ZIP here' => 'Przeciągnij tutaj plik ZIP motywu',
 			'or click to browse files on your computer' => 'lub kliknij, aby wybrać plik z komputera',
 			'Choose a ZIP file' => 'Wybierz plik ZIP',
@@ -123,7 +124,7 @@ final class WP_Quick_Install {
 					<?php wp_nonce_field( 'wp_quick_install_batch' ); ?>
 					<label class="wp-quick-install-dropzone" for="quick-install-files" tabindex="0">
 						<span class="wp-quick-install-icon" aria-hidden="true">↑</span>
-						<strong class="wp-quick-install-title"><?php esc_html_e( 'Drag and drop your plugin ZIP here', 'wp-quick-install' ); ?></strong>
+						<strong class="wp-quick-install-title"><?php esc_html_e( 'Drag and drop plugin or theme ZIP files here', 'wp-quick-install' ); ?></strong>
 						<span class="wp-quick-install-hint"><?php esc_html_e( 'or click to browse files on your computer', 'wp-quick-install' ); ?></span>
 						<span class="wp-quick-install-filename" aria-live="polite"></span>
 					</label>
@@ -198,6 +199,9 @@ final class WP_Quick_Install {
 			wp_die( esc_html__( 'Please choose a valid .zip file.', 'wp-quick-install' ) );
 		}
 
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		require_once ABSPATH . 'wp-admin/includes/theme.php';
 		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
 		require_once ABSPATH . 'wp-admin/includes/class-plugin-upgrader.php';
 		require_once ABSPATH . 'wp-admin/includes/class-theme-upgrader.php';
@@ -318,8 +322,6 @@ final class WP_Quick_Install {
 				'installPlugin'=> __( 'Install plugin', 'wp-quick-install' ),
 				'installTheme' => __( 'Install theme', 'wp-quick-install' ),
 				'choose'       => __( 'Choose a ZIP file', 'wp-quick-install' ),
-				'installMany'  => __( 'Install selected files', 'wp-quick-install' ),
-				'selectedMany' => __( 'ZIP archives selected:', 'wp-quick-install' ),
 				'installMany'  => __( 'Install selected files', 'wp-quick-install' ),
 				'selectedMany' => __( 'ZIP archives selected:', 'wp-quick-install' ),
 			)
