@@ -38,6 +38,9 @@ msgstr ""
 msgid "Unsupported archive: neither a plugin nor a theme was found."
 msgstr ""
 
+msgid "Archive contains both a plugin and a theme. Use separate ZIP files."
+msgstr ""
+
 msgid "Batch installation requires permission to install both plugins and themes."
 msgstr ""
 
