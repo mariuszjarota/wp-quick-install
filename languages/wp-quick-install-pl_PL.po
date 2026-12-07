@@ -39,6 +39,9 @@ msgstr "Nieprawidłowe archiwum ZIP."
 msgid "Unsupported archive: neither a plugin nor a theme was found."
 msgstr "Nieobsługiwane archiwum: nie znaleziono wtyczki ani motywu."
 
+msgid "Archive contains both a plugin and a theme. Use separate ZIP files."
+msgstr "Archiwum zawiera jednocześnie wtyczkę i motyw. Użyj osobnych plików ZIP."
+
 msgid "Batch installation requires permission to install both plugins and themes."
 msgstr "Instalacja mieszana wymaga uprawnień do instalowania wtyczek i motywów."
 
