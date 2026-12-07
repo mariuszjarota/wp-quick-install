@@ -64,6 +64,7 @@ final class WP_Quick_Install {
 			'You can select multiple plugin and theme archives. Each archive will be detected and installed as the correct type.' => 'Możesz wybrać wiele archiwów wtyczek i motywów. Każde archiwum zostanie rozpoznane i zainstalowane we właściwy sposób.',
 			'Invalid ZIP archive.' => 'Nieprawidłowe archiwum ZIP.',
 			'Unsupported archive: neither a plugin nor a theme was found.' => 'Nieobsługiwane archiwum: nie znaleziono wtyczki ani motywu.',
+			'Archive contains both a plugin and a theme. Use separate ZIP files.' => 'Archiwum zawiera jednocześnie wtyczkę i motyw. Użyj osobnych plików ZIP.',
 			'Batch installation requires permission to install both plugins and themes.' => 'Instalacja mieszana wymaga uprawnień do instalowania wtyczek i motywów.',
 			'Installation results' => 'Wyniki instalacji',
 			'Installation completed.' => 'Instalacja zakończona.',
@@ -164,7 +165,7 @@ final class WP_Quick_Install {
 
 			if ( preg_match( '#^[^/]+/[^/]+\.php$#i', $name ) ) {
 				$content = $zip->getFromIndex( $i );
-				if ( is_string( $content ) && preg_match( '/^[\s\xEF\xBB\xBF]*<\?php[\s\S]{0,12000}?(?:Plugin Name|Plugin URI|Description):/mi', $content ) ) {
+				if ( is_string( $content ) && preg_match( '/^[\s\xEF\xBB\xBF]*<\?php[\s\S]{0,12000}?Plugin Name:/mi', $content ) ) {
 					$plugin_found = true;
 				}
 			}
@@ -178,6 +179,10 @@ final class WP_Quick_Install {
 		}
 
 		$zip->close();
+
+		if ( $plugin_found && $theme_found ) {
+			return new WP_Error( 'ambiguous_archive', __( 'Archive contains both a plugin and a theme. Use separate ZIP files.', 'wp-quick-install' ) );
+		}
 
 		if ( $plugin_found && ! $theme_found ) {
 			return 'plugin';
