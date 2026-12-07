@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: WP Quick Install 1.2.0\n"
+"Project-Id-Version: WP Quick Install 1.5.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Language: en_US\n"
@@ -14,16 +14,7 @@ msgstr ""
 msgid "You are not allowed to install themes on this site."
 msgstr ""
 
-msgid "Install a plugin from a ZIP file. Drop the archive below or choose it from your computer."
-msgstr ""
-
-msgid "Install a theme from a ZIP file. Drop the archive below or choose it from your computer."
-msgstr ""
-
-msgid "Drag and drop your plugin ZIP here"
-msgstr ""
-
-msgid "Drag and drop your theme ZIP here"
+msgid "Drag and drop plugin or theme ZIP files here"
 msgstr ""
 
 msgid "or click to browse files on your computer"
@@ -32,10 +23,7 @@ msgstr ""
 msgid "Choose a ZIP file"
 msgstr ""
 
-msgid "ZIP files only. WordPress will handle the installation using its built-in plugin installer."
-msgstr ""
-
-msgid "ZIP files only. WordPress will handle the installation using its built-in theme installer."
+msgid "ZIP archives selected:"
 msgstr ""
 
 msgid "Selected file:"
@@ -44,8 +32,35 @@ msgstr ""
 msgid "Please choose a valid .zip file."
 msgstr ""
 
+msgid "Invalid ZIP archive."
+msgstr ""
+
+msgid "Unsupported archive: neither a plugin nor a theme was found."
+msgstr ""
+
+msgid "Batch installation requires permission to install both plugins and themes."
+msgstr ""
+
+msgid "You can select multiple plugin and theme archives. Each archive will be detected and installed as the correct type."
+msgstr ""
+
+msgid "Install selected files"
+msgstr ""
+
 msgid "Install plugin"
 msgstr ""
 
 msgid "Install theme"
+msgstr ""
+
+msgid "Installation results"
+msgstr ""
+
+msgid "Installation completed."
+msgstr ""
+
+msgid "Installation failed."
+msgstr ""
+
+msgid "Installed successfully: %1$d of %2$d."
 msgstr ""
