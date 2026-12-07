@@ -1,9 +1,10 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: WP Quick Install 1.5.0\\n"
-"Language: pl_PL\\n"
-"Content-Type: text/plain; charset=UTF-8\\n"
-"Content-Transfer-Encoding: 8bit\\n"
+"Project-Id-Version: WP Quick Install 1.5.0\n"
+"Language: pl_PL\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
 
 msgid "Quick Install"
 msgstr "Szybka instalacja"
@@ -14,10 +15,7 @@ msgstr "Nie masz uprawnień do instalowania wtyczek w tej witrynie."
 msgid "You are not allowed to install themes on this site."
 msgstr "Nie masz uprawnień do instalowania motywów w tej witrynie."
 
-msgid "You can select multiple plugin and theme archives. Each archive will be detected and installed as the correct type."
-msgstr "Możesz wybrać wiele archiwów wtyczek i motywów. Każde archiwum zostanie rozpoznane i zainstalowane we właściwy sposób."
-
-msgid "Drag and drop your plugin ZIP here"
+msgid "Drag and drop plugin or theme ZIP files here"
 msgstr "Przeciągnij tutaj pliki ZIP wtyczek lub motywów"
 
 msgid "or click to browse files on your computer"
@@ -43,6 +41,9 @@ msgstr "Nieobsługiwane archiwum: nie znaleziono wtyczki ani motywu."
 
 msgid "Batch installation requires permission to install both plugins and themes."
 msgstr "Instalacja mieszana wymaga uprawnień do instalowania wtyczek i motywów."
+
+msgid "You can select multiple plugin and theme archives. Each archive will be detected and installed as the correct type."
+msgstr "Możesz wybrać wiele archiwów wtyczek i motywów. Każde archiwum zostanie rozpoznane i zainstalowane we właściwy sposób."
 
 msgid "Install selected files"
 msgstr "Zainstaluj wybrane pliki"
