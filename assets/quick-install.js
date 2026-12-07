@@ -32,7 +32,7 @@
 				zone.classList.add('has-file');
 				filename.textContent = WPQuickInstall.selectedMany + ' ' + Array.prototype.map.call(files, function (f) { return f.name; }).join(', ');
 				submit.disabled = false;
-				submit.textContent = files.length > 1 ? WPQuickInstall.installMany + ' (' + files.length + ')' : (form.dataset.quickInstallType === 'theme' ? WPQuickInstall.installTheme : WPQuickInstall.installPlugin);
+				submit.textContent = WPQuickInstall.installMany + (files.length > 1 ? ' (' + files.length + ')' : '');
 			}
 
 			input.addEventListener('change', function () { update(input.files); });
