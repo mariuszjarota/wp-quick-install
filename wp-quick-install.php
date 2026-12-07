@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WP Quick Install
  * Description: A dedicated drag-and-drop dashboard for installing plugin and theme ZIP files.
- * Version: 1.4.1
+ * Version: 1.5.0
  * Author: Mariusz Jarota
  * Author URI: https://www.mariuszjarota.pl
  * Requires at least: 6.2
@@ -25,6 +25,8 @@ final class WP_Quick_Install {
 		add_action( 'plugins_loaded', array( $this, 'load_textdomain' ) );
 		add_action( 'admin_menu', array( $this, 'register_admin_pages' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
+		add_action( 'admin_post_wp_quick_install_batch', array( $this, 'handle_batch_install' ) );
+		add_action( 'admin_notices', array( $this, 'render_batch_results' ) );
 		add_filter( 'gettext_wp-quick-install', array( $this, 'translate_polish_strings' ), 10, 3 );
 	}
 
@@ -56,6 +58,15 @@ final class WP_Quick_Install {
 			'Please choose a valid .zip file.' => 'Wybierz prawidłowy plik .zip.',
 			'Install plugin' => 'Zainstaluj wtyczkę',
 			'Install theme' => 'Zainstaluj motyw',
+			'Install selected files' => 'Zainstaluj wybrane pliki',
+			'ZIP archives selected:' => 'Wybrane archiwa ZIP:',
+			'You can select multiple plugin and theme archives. Each archive will be detected and installed as the correct type.' => 'Możesz wybrać wiele archiwów wtyczek i motywów. Każde archiwum zostanie rozpoznane i zainstalowane we właściwy sposób.',
+			'Invalid ZIP archive.' => 'Nieprawidłowe archiwum ZIP.',
+			'Unsupported archive: neither a plugin nor a theme was found.' => 'Nieobsługiwane archiwum: nie znaleziono wtyczki ani motywu.',
+			'Batch installation requires permission to install both plugins and themes.' => 'Instalacja mieszana wymaga uprawnień do instalowania wtyczek i motywów.',
+			'Installation results' => 'Wyniki instalacji',
+			'Installation completed.' => 'Instalacja zakończona.',
+			'Installation failed.' => 'Instalacja nie powiodła się.',
 		);
 
 		return isset( $strings[ $text ] ) ? $strings[ $text ] : $translation;
@@ -126,7 +137,7 @@ final class WP_Quick_Install {
 	}
 
 	/**
-	 * Detect archive type by inspecting its contents, not by the screen it was uploaded from.
+	 * Inspect a ZIP archive and identify it from WordPress plugin/theme headers.
 	 */
 	private function detect_archive_type( $archive_path ) {
 		if ( ! class_exists( 'ZipArchive' ) ) {
@@ -140,17 +151,20 @@ final class WP_Quick_Install {
 
 		$plugin_found = false;
 		$theme_found  = false;
+
 		for ( $i = 0; $i < $zip->numFiles; $i++ ) {
 			$name = $zip->getNameIndex( $i );
 			if ( ! is_string( $name ) || false !== strpos( $name, '../' ) || 0 === strpos( $name, '/' ) ) {
 				continue;
 			}
-			if ( preg_match( '#^[^/]+/[^/]+\.php$#', $name ) && false !== stripos( $name, '.php' ) ) {
+
+			if ( preg_match( '#^[^/]+/[^/]+\.php$#i', $name ) ) {
 				$content = $zip->getFromIndex( $i );
 				if ( is_string( $content ) && preg_match( '/^[\s\xEF\xBB\xBF]*<\?php[\s\S]{0,12000}?(?:Plugin Name|Plugin URI|Description):/mi', $content ) ) {
 					$plugin_found = true;
 				}
 			}
+
 			if ( preg_match( '#^[^/]+/style\.css$#i', $name ) ) {
 				$content = $zip->getFromIndex( $i );
 				if ( is_string( $content ) && preg_match( '/^[\s\xEF\xBB\xBF]*\/\*[\s\S]{0,12000}?Theme Name\s*:/mi', $content ) ) {
@@ -158,6 +172,7 @@ final class WP_Quick_Install {
 				}
 			}
 		}
+
 		$zip->close();
 
 		if ( $plugin_found && ! $theme_found ) {
@@ -166,14 +181,12 @@ final class WP_Quick_Install {
 		if ( $theme_found && ! $plugin_found ) {
 			return 'theme';
 		}
-		if ( $plugin_found && $theme_found ) {
-			return new WP_Error( 'ambiguous_archive', __( 'Unsupported archive: neither a plugin nor a theme was found.', 'wp-quick-install' ) );
-		}
+
 		return new WP_Error( 'unknown_archive', __( 'Unsupported archive: neither a plugin nor a theme was found.', 'wp-quick-install' ) );
 	}
 
 	/**
-	 * Install each uploaded archive with the matching native WordPress upgrader.
+	 * Process a mixed batch. Every archive is validated and installed independently.
 	 */
 	public function handle_batch_install() {
 		if ( ! current_user_can( 'upload_plugins' ) && ! current_user_can( 'install_themes' ) ) {
@@ -181,99 +194,88 @@ final class WP_Quick_Install {
 		}
 		check_admin_referer( 'wp_quick_install_batch' );
 
-		if ( empty( $_FILES['archives'] ) || empty( $_FILES['archives']['name'] ) || ! is_array( $_FILES['archives']['name'] ) ) {
+		if ( empty( $_FILES['archives']['name'] ) || ! is_array( $_FILES['archives']['name'] ) ) {
 			wp_die( esc_html__( 'Please choose a valid .zip file.', 'wp-quick-install' ) );
 		}
 
-		$archives = array();
-		foreach ( $_FILES['archives']['name'] as $index => $name ) {
+		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+		require_once ABSPATH . 'wp-admin/includes/class-plugin-upgrader.php';
+		require_once ABSPATH . 'wp-admin/includes/class-theme-upgrader.php';
+
+		$results = array();
+		foreach ( $_FILES['archives']['name'] as $index => $original_name ) {
+			$name  = sanitize_file_name( $original_name );
 			$error = isset( $_FILES['archives']['error'][ $index ] ) ? (int) $_FILES['archives']['error'][ $index ] : UPLOAD_ERR_NO_FILE;
+			$tmp   = isset( $_FILES['archives']['tmp_name'][ $index ] ) ? $_FILES['archives']['tmp_name'][ $index ] : '';
+
 			if ( UPLOAD_ERR_NO_FILE === $error ) {
 				continue;
 			}
-			if ( UPLOAD_ERR_OK !== $error || ! isset( $_FILES['archives']['tmp_name'][ $index ] ) ) {
-				$archives[] = array( 'name' => sanitize_file_name( $name ), 'error' => __( 'Invalid ZIP archive.', 'wp-quick-install' ) );
+			if ( UPLOAD_ERR_OK !== $error || ! $tmp || ! is_uploaded_file( $tmp ) || ! preg_match( '/\.zip$/i', $name ) ) {
+				$results[] = array( 'name' => $name, 'message' => __( 'Invalid ZIP archive.', 'wp-quick-install' ), 'success' => false );
 				continue;
 			}
-			$tmp = $_FILES['archives']['tmp_name'][ $index ];
-			if ( ! is_uploaded_file( $tmp ) || ! preg_match( '/\.zip$/i', $name ) ) {
-				$archives[] = array( 'name' => sanitize_file_name( $name ), 'error' => __( 'Invalid ZIP archive.', 'wp-quick-install' ) );
-				continue;
-			}
+
 			$type = $this->detect_archive_type( $tmp );
 			if ( is_wp_error( $type ) ) {
-				$archives[] = array( 'name' => sanitize_file_name( $name ), 'error' => $type->get_error_message() );
+				$results[] = array( 'name' => $name, 'message' => $type->get_error_message(), 'success' => false );
 				continue;
 			}
+
 			if ( ( 'plugin' === $type && ! current_user_can( 'upload_plugins' ) ) || ( 'theme' === $type && ! current_user_can( 'install_themes' ) ) ) {
-				$archives[] = array( 'name' => sanitize_file_name( $name ), 'error' => __( 'Batch installation requires permission to install both plugins and themes.', 'wp-quick-install' ) );
-				continue;
-			}
-			$archives[] = array( 'name' => sanitize_file_name( $name ), 'tmp' => $tmp, 'type' => $type );
-		}
-
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
-		require_once ABSPATH . 'wp-admin/includes/plugin.php';
-		require_once ABSPATH . 'wp-admin/includes/theme.php';
-
-		$results = array();
-		foreach ( $archives as $archive ) {
-			if ( isset( $archive['error'] ) ) {
-				$results[] = array( 'name' => $archive['name'], 'message' => $archive['error'], 'success' => false );
-				continue;
-			}
-			$overrides = array( 'test_form' => false, 'test_type' => false, 'test_upload' => false );
-			$upload = wp_handle_upload(
-				array(
-					'name'     => $archive['name'],
-					'type'     => 'application/zip',
-					'tmp_name' => $archive['tmp'],
-					'error'    => 0,
-					'size'     => isset( $_FILES['archives']['size'][ array_search( $archive['name'], $_FILES['archives']['name'], true ) ] ) ? (int) $_FILES['archives']['size'][ array_search( $archive['name'], $_FILES['archives']['name'], true ) ] : 0,
-				),
-				$overrides
-			);
-			if ( isset( $upload['error'] ) ) {
-				$results[] = array( 'name' => $archive['name'], 'message' => $upload['error'], 'success' => false );
+				$results[] = array( 'name' => $name, 'type' => $type, 'message' => __( 'Batch installation requires permission to install both plugins and themes.', 'wp-quick-install' ), 'success' => false );
 				continue;
 			}
 
-			$skin_class = 'plugin' === $archive['type'] ? 'Plugin_Installer_Skin' : 'Theme_Installer_Skin';
-			$upgrader_class = 'plugin' === $archive['type'] ? 'Plugin_Upgrader' : 'Theme_Upgrader';
-			$skin = new $skin_class( array( 'type' => 'upload', 'title' => ' ', 'skip_header_footer' => true ) );
-			$skin->set_result( null );
-			$upgrader = new $upgrader_class( $skin );
-			$installed = $upgrader->install( $upload['file'] );
-			@unlink( $upload['file'] );
+			$skin_class     = 'plugin' === $type ? 'Plugin_Installer_Skin' : 'Theme_Installer_Skin';
+			$upgrader_class = 'plugin' === $type ? 'Plugin_Upgrader' : 'Theme_Upgrader';
+			$skin           = new $skin_class( array( 'type' => 'upload', 'title' => '', 'skip_header_footer' => true ) );
+			$upgrader       = new $upgrader_class( $skin );
+
+			ob_start();
+			$installed = $upgrader->install( $tmp );
+			ob_end_clean();
+			@unlink( $tmp );
+
+			$success = ! is_wp_error( $installed ) && true === $installed;
+			$message = is_wp_error( $installed )
+				? $installed->get_error_message()
+				: ( $success ? __( 'Installation completed.', 'wp-quick-install' ) : __( 'Installation failed.', 'wp-quick-install' ) );
 
 			$results[] = array(
-				'name'    => $archive['name'],
-				'type'    => $archive['type'],
-				'success' => ! is_wp_error( $installed ) && $installed,
-				'message' => is_wp_error( $installed ) ? $installed->get_error_message() : ( $installed ? __( 'Installation completed.', 'wp-quick-install' ) : __( 'Installation failed.', 'wp-quick-install' ) ),
+				'name'    => $name,
+				'type'    => $type,
+				'message' => $message,
+				'success' => $success,
 			);
 		}
 
 		$redirect = wp_get_referer();
-		if ( ! $redirect ) {
+		if ( ! $redirect || false === strpos( $redirect, admin_url() ) ) {
 			$redirect = admin_url( 'plugins.php?page=' . self::PLUGIN_PAGE_SLUG );
 		}
+
 		set_transient( 'wp_quick_install_results_' . get_current_user_id(), $results, MINUTE_IN_SECONDS );
 		wp_safe_redirect( add_query_arg( 'wp-quick-install-results', '1', $redirect ) );
 		exit;
 	}
 
+	/**
+	 * Show per-archive outcomes after the installation request redirects back.
+	 */
 	public function render_batch_results() {
 		if ( empty( $_GET['wp-quick-install-results'] ) ) {
 			return;
 		}
-		$key = 'wp_quick_install_results_' . get_current_user_id();
+
+		$key     = 'wp_quick_install_results_' . get_current_user_id();
 		$results = get_transient( $key );
 		delete_transient( $key );
+
 		if ( ! is_array( $results ) ) {
 			return;
 		}
+
 		$successes = 0;
 		echo '<div class="notice notice-info"><p><strong>' . esc_html__( 'Installation results', 'wp-quick-install' ) . '</strong></p><ul>';
 		foreach ( $results as $result ) {
@@ -281,7 +283,8 @@ final class WP_Quick_Install {
 			if ( $success ) {
 				$successes++;
 			}
-			echo '<li><strong>' . esc_html( $result['name'] ) . '</strong> — ' . esc_html( $result['message'] ) . ' <span>(' . esc_html( isset( $result['type'] ) ? $result['type'] : 'ZIP' ) . ')</span></li>';
+			$type_label = isset( $result['type'] ) ? $result['type'] : 'ZIP';
+			echo '<li><strong>' . esc_html( $result['name'] ) . '</strong> — ' . esc_html( $result['message'] ) . ' <span>(' . esc_html( $type_label ) . ')</span></li>';
 		}
 		echo '</ul><p>' . esc_html( sprintf( __( 'Installed successfully: %1$d of %2$d.', 'wp-quick-install' ), $successes, count( $results ) ) ) . '</p></div>';
 	}
@@ -315,6 +318,8 @@ final class WP_Quick_Install {
 				'installPlugin'=> __( 'Install plugin', 'wp-quick-install' ),
 				'installTheme' => __( 'Install theme', 'wp-quick-install' ),
 				'choose'       => __( 'Choose a ZIP file', 'wp-quick-install' ),
+				'installMany'  => __( 'Install selected files', 'wp-quick-install' ),
+				'selectedMany' => __( 'ZIP archives selected:', 'wp-quick-install' ),
 				'installMany'  => __( 'Install selected files', 'wp-quick-install' ),
 				'selectedMany' => __( 'ZIP archives selected:', 'wp-quick-install' ),
 			)
