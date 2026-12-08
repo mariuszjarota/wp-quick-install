@@ -14,7 +14,7 @@ A lightweight WordPress admin plugin for installing one or many plugin and theme
 
 ## Requirements
 
-- WordPress 6.2 or newer
+- WordPress 7.1.5 or newer (tested up to 7.2)
 - PHP 7.4 or newer
 - PHP ZipArchive extension
 
