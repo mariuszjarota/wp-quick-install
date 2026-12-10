@@ -1,9 +1,10 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: WP Quick Install 1.5.2\\n"
-"Content-Type: text/plain; charset=UTF-8\\n"
-"Content-Transfer-Encoding: 8bit\\n"
-"Language: en_US\\n"
+"Project-Id-Version: WP Quick Install 1.5.3\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en_US\n"
+"MIME-Version: 1.0\n"
 
 msgid "Quick Install"
 msgstr ""
@@ -72,4 +73,7 @@ msgid "Theme"
 msgstr ""
 
 msgid "Installed successfully: %1$d of %2$d."
+msgstr ""
+
+msgid "Security check failed."
 msgstr ""
