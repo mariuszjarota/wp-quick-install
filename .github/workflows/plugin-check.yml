@@ -26,10 +26,22 @@ jobs:
 
       - name: Compile Polish translations
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes gettext
-          msgfmt --check --check-format -o languages/wp-quick-install-pl_PL.mo languages/wp-quick-install-pl_PL.po
-          test -s languages/wp-quick-install-pl_PL.mo
+          python3 -m venv "$RUNNER_TEMP/wpqi-i18n"
+          "$RUNNER_TEMP/wpqi-i18n/bin/pip" install --disable-pip-version-check polib==1.2.0
+          "$RUNNER_TEMP/wpqi-i18n/bin/python" - <<'PY'
+          from pathlib import Path
+          import polib
+
+          source = Path("languages/wp-quick-install-pl_PL.po")
+          target = Path("languages/wp-quick-install-pl_PL.mo")
+          catalog = polib.pofile(str(source), check_for_duplicates=True)
+          errors = catalog.check()
+          if errors:
+              raise SystemExit("\\n".join(str(error) for error in errors))
+          catalog.save_as_mofile(str(target), use_fuzzy=False)
+          if not target.is_file() or target.stat().st_size == 0:
+              raise SystemExit("Compiled Polish translation file is missing or empty.")
+          PY
 
       - name: Prepare clean plugin package
         run: |
