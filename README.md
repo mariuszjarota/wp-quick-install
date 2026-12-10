@@ -27,6 +27,10 @@
 
 WP Quick Install works only with ZIP files selected and uploaded from your local device. It does not download packages from remote URLs or external servers.
 
+## WP-Store Compatibility
+
+The repository includes a `wp-store.json` manifest and `assets/icon.svg` so WP-Store can identify the plugin and display its icon in the catalog. Release ZIPs use the required `wp-quick-install/` root directory. When WP-Store already manages an installed plugin or theme, Quick Install preserves that exact source mapping and refreshes its version metadata when replacing it from a local ZIP. A local ZIP with no existing WP-Store mapping is not automatically assigned a GitHub origin.
+
 ## Installation
 
 1. Download the plugin ZIP from [GitHub Releases](https://github.com/mariuszjarota/wp-quick-install/releases).
