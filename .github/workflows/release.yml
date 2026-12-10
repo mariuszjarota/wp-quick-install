@@ -40,12 +40,18 @@ jobs:
         wordpress: ['7.1.5', '7.2']
     steps:
       - uses: actions/checkout@v7
+      - name: Check out WP-Store for integration tests
+        uses: actions/checkout@v7
+        with:
+          repository: mariuszjarota/wp-store
+          ref: main
+          path: wp-store
       - name: Configure WordPress test environment
         run: |
           cat > .wp-env.json <<'JSON'
           {
             "core": "WordPress/WordPress#${{ matrix.wordpress }}",
-            "plugins": ["."],
+            "plugins": [".", "./wp-store"],
             "testsEnvironment": false
           }
           JSON
@@ -59,7 +65,7 @@ jobs:
         run: npx --yes --package=@wordpress/env wp-env start
       - name: Activate plugin and verify it loads
         run: |
-          npx --yes --package=@wordpress/env wp-env run cli wp plugin activate wp-quick-install
+          npx --yes --package=@wordpress/env wp-env run cli wp plugin activate wp-store wp-quick-install
           npx --yes --package=@wordpress/env wp-env run cli wp eval '
             if ( ! class_exists( "WP_Quick_Install" ) ) {
               fwrite( STDERR, "WP Quick Install class did not load.\\n" );
@@ -147,6 +153,103 @@ jobs:
               exit( 1 );
             }
             echo "Existing plugin and theme ZIP packages updated in-place using non-interactive native upgraders.\\n";
+          '
+      - name: Test WP-Store compatibility for local ZIP updates
+        run: |
+          set -euo pipefail
+          mkdir -p fixtures/plugin-v1/compat-plugin fixtures/plugin-v2/compat-plugin
+          mkdir -p fixtures/theme-v1/compat-theme fixtures/theme-v2/compat-theme
+          cat > fixtures/plugin-v1/compat-plugin/compat-plugin.php <<'PHP'
+          <?php
+          /*
+          Plugin Name: WP Quick Install Compatibility Fixture
+          Version: 1.0.0
+          */
+          PHP
+          cat > fixtures/plugin-v2/compat-plugin/compat-plugin.php <<'PHP'
+          <?php
+          /*
+          Plugin Name: WP Quick Install Compatibility Fixture
+          Version: 2.0.0
+          */
+          PHP
+          cat > fixtures/theme-v1/compat-theme/style.css <<'CSS'
+          /*
+          Theme Name: WP Quick Install Compatibility Fixture
+          Version: 1.0.0
+          */
+          CSS
+          cat > fixtures/theme-v1/compat-theme/index.php <<'PHP'
+          <?php // Compatibility fixture.
+          PHP
+          cat > fixtures/theme-v2/compat-theme/style.css <<'CSS'
+          /*
+          Theme Name: WP Quick Install Compatibility Fixture
+          Version: 2.0.0
+          */
+          CSS
+          cat > fixtures/theme-v2/compat-theme/index.php <<'PHP'
+          <?php // Compatibility fixture.
+          PHP
+          (cd fixtures/plugin-v1 && zip -qr ../compat-plugin-v1.zip compat-plugin)
+          (cd fixtures/plugin-v2 && zip -qr ../compat-plugin-v2.zip compat-plugin)
+          (cd fixtures/theme-v1 && zip -qr ../compat-theme-v1.zip compat-theme)
+          (cd fixtures/theme-v2 && zip -qr ../compat-theme-v2.zip compat-theme)
+          CLI_CONTAINER="$(docker ps --filter 'label=com.docker.compose.service=cli' --format '{{.ID}}' | head -n 1)"
+          test -n "$CLI_CONTAINER"
+          for package in compat-plugin-v1.zip compat-plugin-v2.zip compat-theme-v1.zip compat-theme-v2.zip; do
+            docker cp "fixtures/$package" "$CLI_CONTAINER:/tmp/$package"
+          done
+          npx --yes --package=@wordpress/env wp-env run cli wp eval '
+            $source = "github-mariuszjarota";
+            $plugin_mapping = WP_Store_Manifest::put(
+              array(
+                "source_id" => $source,
+                "repo_full_name" => "mariuszjarota/wp-store",
+                "type" => "plugin",
+                "slug" => "compat-plugin",
+                "plugin_file" => "compat-plugin/compat-plugin.php",
+                "version" => "1.0.0",
+              )
+            );
+            if ( is_wp_error( $plugin_mapping ) ) { fwrite( STDERR, $plugin_mapping->get_error_message() . "\\n" ); exit( 1 ); }
+            $quick_install = new WP_Quick_Install();
+            $first = $quick_install->install_archive( "/tmp/compat-plugin-v1.zip", "compat-plugin-v1.zip" );
+            if ( empty( $first["success"] ) ) { fwrite( STDERR, "Initial managed plugin install failed: " . $first["message"] . "\\n" ); exit( 1 ); }
+            $activation = activate_plugin( "compat-plugin/compat-plugin.php" );
+            if ( is_wp_error( $activation ) ) { fwrite( STDERR, $activation->get_error_message() . "\\n" ); exit( 1 ); }
+            $second = $quick_install->install_archive( "/tmp/compat-plugin-v2.zip", "compat-plugin-v2.zip" );
+            if ( empty( $second["success"] ) ) { fwrite( STDERR, "Managed plugin ZIP update failed: " . $second["message"] . "\\n" ); exit( 1 ); }
+            $plugin_data = get_plugin_data( WP_PLUGIN_DIR . "/compat-plugin/compat-plugin.php" );
+            $saved_plugin = WP_Store_Manifest::by_file( "compat-plugin/compat-plugin.php" );
+            if ( "2.0.0" !== $plugin_data["Version"] || ! is_plugin_active( "compat-plugin/compat-plugin.php" ) || ! is_array( $saved_plugin ) || "mariuszjarota/wp-store" !== $saved_plugin["repo_full_name"] || "2.0.0" !== $saved_plugin["version"] ) {
+              fwrite( STDERR, "WP-Store plugin ownership, version or activation was not preserved after Quick Install update.\\n" ); exit( 1 );
+            }
+
+            $theme_mapping = WP_Store_Manifest::put(
+              array(
+                "source_id" => $source,
+                "repo_full_name" => "mariuszjarota/wp-store",
+                "type" => "theme",
+                "slug" => "compat-theme",
+                "stylesheet" => "compat-theme",
+                "version" => "1.0.0",
+              )
+            );
+            if ( is_wp_error( $theme_mapping ) ) { fwrite( STDERR, $theme_mapping->get_error_message() . "\\n" ); exit( 1 ); }
+            $theme_first = $quick_install->install_archive( "/tmp/compat-theme-v1.zip", "compat-theme-v1.zip" );
+            if ( empty( $theme_first["success"] ) ) { fwrite( STDERR, "Initial managed theme install failed: " . $theme_first["message"] . "\\n" ); exit( 1 ); }
+            $theme_second = $quick_install->install_archive( "/tmp/compat-theme-v2.zip", "compat-theme-v2.zip" );
+            if ( empty( $theme_second["success"] ) ) { fwrite( STDERR, "Managed theme ZIP update failed: " . $theme_second["message"] . "\\n" ); exit( 1 ); }
+            $theme = wp_get_theme( "compat-theme" );
+            $saved_theme = null;
+            foreach ( WP_Store_Manifest::all() as $candidate ) {
+              if ( "theme" === $candidate["type"] && "compat-theme" === $candidate["stylesheet"] ) { $saved_theme = $candidate; break; }
+            }
+            if ( "2.0.0" !== $theme->get( "Version" ) || ! is_array( $saved_theme ) || "mariuszjarota/wp-store" !== $saved_theme["repo_full_name"] || "2.0.0" !== $saved_theme["version"] ) {
+              fwrite( STDERR, "WP-Store theme ownership or version was not preserved after Quick Install update.\\n" ); exit( 1 );
+            }
+            echo "WP-Store plugin and theme ownership, update metadata and native ZIP updates passed.\\n";
           '
       - name: Stop WordPress
         if: always()
