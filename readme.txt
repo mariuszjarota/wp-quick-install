@@ -4,7 +4,7 @@ Tags: plugin installer, theme installer, bulk install, upload, zip
 Requires at least: 7.1.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.6.2
+Stable tag: 1.6.3
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,10 @@ Yes. Each archive is independently detected and handled by the matching WordPres
 The account must have the capability required by each detected archive type: upload_plugins for plugins and install_themes for themes.
 
 == Changelog ==
+
+= 1.6.3 =
+* Align ZIP validation with WP-Store package security rules.
+* Preserve WP-Store ownership and update metadata for matching local ZIP replacements.
 
 = 1.6.2 =
 * Preserve WP-Store source ownership and update metadata when replacing an already mapped plugin or theme with a local ZIP.
