@@ -201,6 +201,7 @@ jobs:
             docker cp "fixtures/$package" "$CLI_CONTAINER:/tmp/$package"
           done
           npx --yes --package=@wordpress/env wp-env run cli wp eval '
+            wp_set_current_user( 1 );
             $source = "github-mariuszjarota";
             $plugin_mapping = WP_Store_Manifest::put(
               array(
