@@ -66,13 +66,13 @@ jobs:
       - name: Package WP-Store and Quick Install integration fixtures
         run: |
           set -euo pipefail
-          mkdir -p .ci/wp-store .ci/wp-quick-install/wp-quick-install
+          mkdir -p .ci/wp-store .ci/wp-quick-install
           rsync -a wp-store/ .ci/wp-store/ \
             --exclude='.git' --exclude='.github' --exclude='tests' --exclude='vendor' \
             --exclude='README.md' --exclude='AGENTS.md' --exclude='CONTRIBUTING.md' \
             --exclude='composer.json' --exclude='composer.lock' \
             --exclude='phpcs.xml.dist' --exclude='phpstan.neon.dist' --exclude='phpunit.xml.dist'
-          rsync -a ./ .ci/wp-quick-install/wp-quick-install/ \
+          rsync -a ./ .ci/wp-quick-install/ \
             --exclude='.git' --exclude='.github' --exclude='.ci' --exclude='dist' \
             --exclude='.wp-env*' --exclude='node_modules' --exclude='wp-store'
           php -r '
