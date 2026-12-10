@@ -22,8 +22,8 @@ jobs:
       matrix:
         php: ['7.4', '8.2', '8.3']
     steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@2.40.0
         with:
           php-version: ${{ matrix.php }}
           coverage: none
@@ -39,7 +39,7 @@ jobs:
       matrix:
         wordpress: ['7.1.5', '7.2']
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Configure WordPress test environment
         run: |
           cat > .wp-env.json <<'JSON'
@@ -79,7 +79,7 @@ jobs:
       previous_tag: ${{ steps.version.outputs.previous_tag }}
       skip_release: ${{ steps.version.outputs.skip_release }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Calculate semantic version from published release
@@ -98,7 +98,15 @@ jobs:
             RANGE="$PREVIOUS_TAG..HEAD"
             CHANGES="$(git diff --name-only "$PREVIOUS_TAG" HEAD -- '*.php' 'assets/**' 'readme.txt')"
             if [[ -z "$CHANGES" ]]; then
-              echo "No plugin source or asset changes since the last release."
+              MESSAGE="Release skipped: no plugin source, asset, or readme.txt changes were found since $PREVIOUS_TAG. This commit contains documentation or other non-release changes only. No version bump, ZIP compatibility run, tag, or GitHub Release will be created."
+              echo "$MESSAGE"
+              {
+                echo "## Release skipped"
+                echo
+                echo "$MESSAGE"
+                echo
+                echo "The release ZIP is published only when the package passes the clean WordPress compatibility matrix."
+              } >> "$GITHUB_STEP_SUMMARY"
               echo "value=$CURRENT" >> "$GITHUB_OUTPUT"
               echo "previous_tag=$PREVIOUS_TAG" >> "$GITHUB_OUTPUT"
               echo "skip_release=true" >> "$GITHUB_OUTPUT"
@@ -138,7 +146,7 @@ jobs:
           cd dist
           zip -qr "$SLUG.zip" "$SLUG"
           unzip -t "$SLUG.zip"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: wordpress-build
           path: dist/*.zip
@@ -147,7 +155,7 @@ jobs:
 
   packaged-compatibility:
     name: Install release ZIP on WordPress ${{ matrix.wordpress }}
-    if: needs.build.outputs.skip_release != 'true'
+    if: needs.build.outputs.skip_release == 'false'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -156,7 +164,7 @@ jobs:
       matrix:
         wordpress: ['7.1.5', '7.2']
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: wordpress-build
           path: dist
@@ -199,13 +207,13 @@ jobs:
 
   publish:
     name: Publish tested GitHub Release
-    if: needs.build.outputs.skip_release != 'true'
+    if: needs.build.outputs.skip_release == 'false'
     needs: [build, packaged-compatibility]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -230,12 +238,12 @@ jobs:
           if ! git diff --cached --quiet; then git commit -m "chore(release): v$VERSION [skip ci]"; fi
           git tag "v$VERSION"
           git push --atomic origin "HEAD:refs/heads/$GITHUB_REF_NAME" "refs/tags/v$VERSION"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: wordpress-build
           path: dist
       - name: Publish tested ZIP asset
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ needs.build.outputs.version }}
           name: WP Quick Install v${{ needs.build.outputs.version }}
@@ -248,7 +256,7 @@ jobs:
     needs: [php, wordpress]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build PR ZIP
         run: |
           mkdir -p dist/wp-quick-install
@@ -256,7 +264,7 @@ jobs:
           cd dist
           zip -qr wp-quick-install.zip wp-quick-install
           unzip -t wp-quick-install.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: wordpress-pr-build
           path: dist/wp-quick-install.zip
