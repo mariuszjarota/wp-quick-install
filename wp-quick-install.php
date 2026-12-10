@@ -23,50 +23,12 @@ final class WP_Quick_Install {
 	const MAX_ARCHIVE_FILE_SIZE = 67108864;
 
 	public function __construct() {
-		add_action( 'plugins_loaded', array( $this, 'load_textdomain' ) );
 		add_action( 'admin_menu', array( $this, 'register_admin_pages' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_action( 'admin_post_wp_quick_install_batch', array( $this, 'handle_batch_install' ) );
 		add_action( 'admin_notices', array( $this, 'render_batch_results' ) );
-		add_filter( 'gettext_wp-quick-install', array( $this, 'translate_polish_strings' ), 10, 3 );
 	}
 
-	public function load_textdomain() {
-		load_plugin_textdomain( 'wp-quick-install', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
-	}
-
-	public function translate_polish_strings( $translation, $text, $domain ) {
-		$locale = determine_locale();
-		if ( 'wp-quick-install' !== $domain || ( 0 !== strpos( $locale, 'pl_' ) && 'pl' !== $locale ) ) {
-			return $translation;
-		}
-		$strings = array(
-			'Quick Install' => 'Szybka instalacja',
-			'You are not allowed to install plugins on this site.' => 'Nie masz uprawnień do instalowania wtyczek w tej witrynie.',
-			'You are not allowed to install themes on this site.' => 'Nie masz uprawnień do instalowania motywów w tej witrynie.',
-			'Drag and drop plugin or theme ZIP files here' => 'Przeciągnij tutaj pliki ZIP wtyczek lub motywów',
-			'or click to browse files on your computer' => 'lub kliknij, aby wybrać pliki z komputera',
-			'Choose a ZIP file' => 'Wybierz pliki ZIP',
-			'ZIP archives selected:' => 'Wybrane archiwa ZIP:',
-			'Selected file:' => 'Wybrany plik:',
-			'Please choose a valid .zip file.' => 'Wybierz prawidłowy plik .zip.',
-			'Invalid ZIP archive.' => 'Nieprawidłowe archiwum ZIP.',
-			'Unsupported archive: neither a plugin nor a theme was found.' => 'Nieobsługiwane archiwum: nie znaleziono wtyczki ani motywu.',
-			'Archive contains both a plugin and a theme. Use separate ZIP files.' => 'Archiwum zawiera jednocześnie wtyczkę i motyw. Użyj osobnych plików ZIP.',
-			'You do not have permission to install this archive type.' => 'Nie masz uprawnień do instalowania tego rodzaju archiwum.',
-			'You can select multiple plugin and theme archives. Each archive will be detected and installed as the correct type.' => 'Możesz wybrać wiele archiwów wtyczek i motywów. Każde archiwum zostanie rozpoznane i zainstalowane we właściwy sposób.',
-			'Install selected files' => 'Zainstaluj wybrane pliki',
-			'Install plugin' => 'Zainstaluj wtyczkę',
-			'Install theme' => 'Zainstaluj motyw',
-			'Installation results' => 'Wyniki instalacji',
-			'Installation completed.' => 'Instalacja zakończona.',
-			'Installation failed.' => 'Instalacja nie powiodła się.',
-			'Plugin' => 'Wtyczka',
-			'Theme' => 'Motyw',
-			'Installed successfully: %1$d of %2$d.' => 'Pomyślnie zainstalowano: %1$d z %2$d.',
-		);
-		return isset( $strings[ $text ] ) ? $strings[ $text ] : $translation;
-	}
 
 	public function register_admin_pages() {
 		add_submenu_page( 'plugins.php', __( 'Quick Install', 'wp-quick-install' ), __( 'Quick Install', 'wp-quick-install' ), 'upload_plugins', self::PLUGIN_PAGE_SLUG, array( $this, 'render_plugin_page' ) );
