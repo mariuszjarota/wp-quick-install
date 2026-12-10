@@ -49,6 +49,12 @@ jobs:
             "testsEnvironment": false
           }
           JSON
+      - name: Compile Polish translations
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes gettext
+          msgfmt --check --check-format -o languages/wp-quick-install-pl_PL.mo languages/wp-quick-install-pl_PL.po
+          test -s languages/wp-quick-install-pl_PL.mo
       - name: Start WordPress
         run: npx --yes --package=@wordpress/env wp-env start
       - name: Activate plugin and verify it loads
@@ -137,6 +143,12 @@ jobs:
           echo "value=$VERSION" >> "$GITHUB_OUTPUT"
           echo "previous_tag=$PREVIOUS_TAG" >> "$GITHUB_OUTPUT"
           echo "skip_release=false" >> "$GITHUB_OUTPUT"
+      - name: Compile Polish translations
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes gettext
+          msgfmt --check --check-format -o languages/wp-quick-install-pl_PL.mo languages/wp-quick-install-pl_PL.po
+          test -s languages/wp-quick-install-pl_PL.mo
       - name: Build installable ZIP
         run: |
           set -euo pipefail
