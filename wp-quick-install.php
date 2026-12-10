@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WP Quick Install
  * Description: A dedicated drag-and-drop dashboard for installing plugin and theme ZIP files.
- * Version: 1.6.1
+ * Version: 1.6.2
  * Author: Mariusz Jarota
  * Author URI: https://www.mariuszjarota.pl
  * Requires at least: 7.1.5
@@ -110,6 +110,164 @@ final class WP_Quick_Install {
 		return new WP_Error( 'unknown_archive', __( 'Unsupported archive: neither a plugin nor a theme was found.', 'wp-quick-install' ) );
 	}
 
+	/**
+	 * Find the WP-Store ownership mapping for a local package, when applicable.
+	 *
+	 * WP-Store owns GitHub provenance and update delivery. Quick Install must not
+	 * invent a source for an arbitrary local ZIP, but it must preserve an existing
+	 * WP-Store mapping when replacing that exact installed plugin or theme.
+	 *
+	 * @param string $archive_path Local ZIP path.
+	 * @param string $type Detected resource type.
+	 * @return array|null|WP_Error Existing WP-Store mapping, null when unmanaged, or validation error.
+	 */
+	private function get_wp_store_mapping( $archive_path, $type ) {
+		if ( ! class_exists( 'WP_Store_Manifest' ) || ! class_exists( 'WP_Store_Zip' ) ) {
+			return null;
+		}
+
+		$root = WP_Store_Zip::validate( $archive_path, $type );
+		if ( is_wp_error( $root ) ) {
+			return $root;
+		}
+
+		$archive = new ZipArchive();
+		if ( true !== $archive->open( $archive_path, ZipArchive::CHECKCONS ) ) {
+			return new WP_Error( 'invalid_zip', __( 'Invalid ZIP archive.', 'wp-quick-install' ) );
+		}
+
+		$plugin_file = '';
+		if ( 'plugin' === $type ) {
+			for ( $index = 0; $index < $archive->numFiles; $index++ ) {
+				$name = $archive->getNameIndex( $index );
+				if ( ! is_string( $name ) || 0 !== strpos( $name, $root . '/' ) ) {
+					continue;
+				}
+				$relative = substr( $name, strlen( $root ) + 1 );
+				if ( false !== strpos( $relative, '/' ) || ! preg_match( '/\\.php$/i', $relative ) ) {
+					continue;
+				}
+				$contents = $archive->getFromIndex( $index );
+				if ( is_string( $contents ) && preg_match( '/^[\\s\\xEF\\xBB\\xBF]*<\\?php[\\s\\S]{0,12000}?Plugin Name:/mi', $contents ) ) {
+					$plugin_file = $root . '/' . $relative;
+					break;
+				}
+			}
+		}
+		$archive->close();
+
+		foreach ( WP_Store_Manifest::all() as $mapping ) {
+			if ( ! is_array( $mapping ) || $type !== ( $mapping['type'] ?? '' ) ) {
+				continue;
+			}
+			if ( 'plugin' === $type && ! empty( $mapping['plugin_file'] ) && $plugin_file === $mapping['plugin_file'] ) {
+				return $mapping;
+			}
+			if ( 'theme' === $type && ! empty( $mapping['stylesheet'] ) && $root === $mapping['stylesheet'] && $root === ( $mapping['slug'] ?? '' ) ) {
+				return $mapping;
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Refresh WP-Store's version metadata after replacing a mapped local package.
+	 *
+	 * @param array $mapping Existing source ownership mapping.
+	 * @return void
+	 */
+	private function sync_wp_store_mapping( $mapping ) {
+		if ( ! is_array( $mapping ) || ! class_exists( 'WP_Store_Manifest' ) ) {
+			return;
+		}
+
+		if ( 'plugin' === $mapping['type'] ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+			$plugins = get_plugins();
+			if ( isset( $plugins[ $mapping['plugin_file'] ] ) ) {
+				$mapping['version'] = isset( $plugins[ $mapping['plugin_file'] ]['Version'] ) ? $plugins[ $mapping['plugin_file'] ]['Version'] : $mapping['version'];
+			}
+		} elseif ( 'theme' === $mapping['type'] ) {
+			$theme = wp_get_theme( $mapping['stylesheet'] );
+			if ( $theme->exists() ) {
+				$mapping['version'] = $theme->get( 'Version' );
+			}
+		}
+
+		$mapping['updated_at'] = time();
+		WP_Store_Manifest::put( $mapping );
+	}
+
+	/**
+	 * Install or replace one already-validated local ZIP without leaving Quick Install.
+	 *
+	 * @param string $archive_path Uploaded temporary ZIP path.
+	 * @param string $name Original archive filename.
+	 * @return array Result data for the admin notice.
+	 */
+	public function install_archive( $archive_path, $name ) {
+		$type = $this->detect_archive_type( $archive_path );
+		if ( is_wp_error( $type ) ) {
+			return array( 'name' => $name, 'message' => $type->get_error_message(), 'success' => false );
+		}
+
+		$capability = 'plugin' === $type ? 'upload_plugins' : 'install_themes';
+		if ( ! current_user_can( $capability ) ) {
+			return array( 'name' => $name, 'type' => $type, 'message' => __( 'You do not have permission to install this archive type.', 'wp-quick-install' ), 'success' => false );
+		}
+
+		$wp_store_mapping = $this->get_wp_store_mapping( $archive_path, $type );
+		if ( is_wp_error( $wp_store_mapping ) ) {
+			return array( 'name' => $name, 'type' => $type, 'message' => $wp_store_mapping->get_error_message(), 'success' => false );
+		}
+
+		$previous_pending = class_exists( 'WP_Store_Manifest' ) ? get_transient( 'wps_pending' ) : false;
+		if ( is_array( $wp_store_mapping ) ) {
+			/*
+			 * WP-Store uses this pending mapping to normalize the extracted package
+			 * directory and to refresh the existing source-owned manifest on install.
+			 * Reuse the exact mapping; never assign an arbitrary local ZIP a GitHub source.
+			 */
+			set_transient( 'wps_pending', $wp_store_mapping, 15 * MINUTE_IN_SECONDS );
+		}
+
+		$upgrader_class = 'plugin' === $type ? 'Plugin_Upgrader' : 'Theme_Upgrader';
+		$skin           = new Automatic_Upgrader_Skin();
+		$upgrader       = new $upgrader_class( $skin );
+		ob_start();
+		$installed = $upgrader->install(
+			$archive_path,
+			array(
+				'overwrite_package' => true,
+			)
+		);
+		$upgrader_output = ob_get_clean();
+		unset( $upgrader_output );
+
+		if ( file_exists( $archive_path ) ) {
+			wp_delete_file( $archive_path );
+		}
+
+		if ( is_array( $wp_store_mapping ) ) {
+			delete_transient( 'wps_pending' );
+			if ( false !== $previous_pending ) {
+				set_transient( 'wps_pending', $previous_pending, 15 * MINUTE_IN_SECONDS );
+			}
+		}
+
+		$success = ! is_wp_error( $installed ) && true === $installed;
+		$message = is_wp_error( $installed )
+			? $installed->get_error_message()
+			: ( $success ? __( 'Installation completed.', 'wp-quick-install' ) : __( 'Installation failed.', 'wp-quick-install' ) );
+
+		if ( $success && is_array( $wp_store_mapping ) ) {
+			$this->sync_wp_store_mapping( $wp_store_mapping );
+		}
+
+		return array( 'name' => $name, 'type' => $type, 'message' => $message, 'success' => $success );
+	}
+
 	public function handle_batch_install() {
 		if ( ! current_user_can( 'upload_plugins' ) && ! current_user_can( 'install_themes' ) ) { wp_die( esc_html__( 'You are not allowed to install plugins on this site.', 'wp-quick-install' ) ); }
 		if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'wp_quick_install_batch' ) ) {
@@ -133,36 +291,7 @@ final class WP_Quick_Install {
 			if ( UPLOAD_ERR_OK !== $error || ! $tmp || ! is_uploaded_file( $tmp ) || ! preg_match( '/\.zip$/i', $name ) ) {
 				$results[] = array( 'name' => $name, 'message' => __( 'Invalid ZIP archive.', 'wp-quick-install' ), 'success' => false ); continue;
 			}
-			$type = $this->detect_archive_type( $tmp );
-			if ( is_wp_error( $type ) ) { $results[] = array( 'name' => $name, 'message' => $type->get_error_message(), 'success' => false ); continue; }
-			$capability = 'plugin' === $type ? 'upload_plugins' : 'install_themes';
-			if ( ! current_user_can( $capability ) ) {
-				$results[] = array( 'name' => $name, 'type' => $type, 'message' => __( 'You do not have permission to install this archive type.', 'wp-quick-install' ), 'success' => false ); continue;
-			}
-			/*
-			 * Use a non-interactive skin: the core installer skin displays its own
-			 * "already installed" confirmation page for existing plugin/theme folders.
-			 * That page leaves this batch workflow and can expire before confirmation.
-			 *
-			 * The native upgrader still validates and installs the package. Enabling
-			 * overwrite_package makes an existing matching destination update in-place
-			 * instead of sending the administrator to the core upload confirmation UI.
-			 */
-			$upgrader_class = 'plugin' === $type ? 'Plugin_Upgrader' : 'Theme_Upgrader';
-			$skin = new Automatic_Upgrader_Skin();
-			$upgrader = new $upgrader_class( $skin );
-			ob_start();
-			$installed = $upgrader->install(
-				$tmp,
-				array(
-					'overwrite_package' => true,
-				)
-			);
-			$upgrader_output = ob_get_clean();
-			if ( file_exists( $tmp ) ) { wp_delete_file( $tmp ); }
-			$success = ! is_wp_error( $installed ) && true === $installed;
-			$message = is_wp_error( $installed ) ? $installed->get_error_message() : ( $success ? __( 'Installation completed.', 'wp-quick-install' ) : __( 'Installation failed.', 'wp-quick-install' ) );
-			$results[] = array( 'name' => $name, 'type' => $type, 'message' => $message, 'success' => $success );
+			$results[] = $this->install_archive( $tmp, $name );
 		}
 		$redirect = wp_get_referer();
 		if ( ! $redirect || false === strpos( $redirect, admin_url() ) ) { $redirect = admin_url( 'plugins.php?page=' . self::PLUGIN_PAGE_SLUG ); }
@@ -195,7 +324,7 @@ final class WP_Quick_Install {
 		$capability = 'appearance_page_' . self::THEME_PAGE_SLUG === $hook_suffix ? 'install_themes' : 'upload_plugins';
 		if ( ! current_user_can( $capability ) ) { return; }
 		$plugin_data = get_file_data( __FILE__, array( 'Version' => 'Version' ) );
-		$version = ! empty( $plugin_data['Version'] ) ? $plugin_data['Version'] : '1.5.2';
+		$version = ! empty( $plugin_data['Version'] ) ? $plugin_data['Version'] : '1.6.2';
 		wp_enqueue_style( 'wp-quick-install', plugin_dir_url( __FILE__ ) . 'assets/quick-install.css', array(), $version );
 		wp_enqueue_script( 'wp-quick-install', plugin_dir_url( __FILE__ ) . 'assets/quick-install.js', array(), $version, true );
 		wp_localize_script( 'wp-quick-install', 'WPQuickInstall', array(
