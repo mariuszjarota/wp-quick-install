@@ -276,6 +276,12 @@ final class WP_Quick_Install {
 				continue;
 			}
 			if ( 'plugin' === $type && $root === ( $mapping['slug'] ?? '' ) ) {
+				/*
+				 * Keep the file path from the uploaded package. It may legitimately
+				 * differ from the previous main file, while the WP-Store slug remains
+				 * the same. The source ownership itself remains unchanged.
+				 */
+				$mapping['plugin_file'] = $plugin_file;
 				return $mapping;
 			}
 			if ( 'theme' === $type && ! empty( $mapping['stylesheet'] ) && $root === $mapping['stylesheet'] && $root === ( $mapping['slug'] ?? '' ) ) {
@@ -311,11 +317,9 @@ final class WP_Quick_Install {
 
 		if ( 'plugin' === $mapping['type'] ) {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';
-			$plugins = get_plugins( '/' . sanitize_title( $mapping['slug'] ) );
-			if ( ! empty( $plugins ) ) {
-				$plugin_file           = key( $plugins );
-				$mapping['plugin_file'] = sanitize_text_field( $plugin_file );
-				$mapping['version']     = isset( $plugins[ $plugin_file ]['Version'] ) ? $plugins[ $plugin_file ]['Version'] : $mapping['version'];
+			$plugins = get_plugins();
+			if ( ! empty( $mapping['plugin_file'] ) && isset( $plugins[ $mapping['plugin_file'] ] ) ) {
+				$mapping['version'] = isset( $plugins[ $mapping['plugin_file'] ]['Version'] ) ? $plugins[ $mapping['plugin_file'] ]['Version'] : $mapping['version'];
 			}
 		} elseif ( 'theme' === $mapping['type'] ) {
 			$theme = wp_get_theme( $mapping['stylesheet'] );
@@ -357,16 +361,14 @@ final class WP_Quick_Install {
 			return array( 'name' => $name, 'type' => $type, 'message' => $wp_store_mapping->get_error_message(), 'success' => false );
 		}
 
-		$previous_pending = class_exists( 'WP_Store_Manifest' ) ? get_transient( 'wps_pending' ) : false;
-		if ( is_array( $wp_store_mapping ) ) {
-			/*
-			 * WP-Store uses this transient to normalize the extracted package and to
-			 * refresh the existing ownership manifest after the upgrader completes.
-			 * Only the exact existing mapping is reused; local packages never gain
-			 * a fabricated GitHub source assignment.
-			 */
-			set_transient( 'wps_pending', $wp_store_mapping, 15 * MINUTE_IN_SECONDS );
-		}
+		/*
+		 * Do not set WP-Store's global wps_pending transient here. WP-Store uses it
+		 * for catalog installs and handles its own completion hook. This local ZIP
+		 * flow keeps the existing source mapping in memory and updates that exact
+		 * manifest record after the native upgrader returns. The matching ZIP root
+		 * is already validated against the stored slug, so no extraction rename is
+		 * needed.
+		 */
 
 		$upgrader_class = 'plugin' === $type ? 'Plugin_Upgrader' : 'Theme_Upgrader';
 		$skin           = new Automatic_Upgrader_Skin();
@@ -387,12 +389,7 @@ final class WP_Quick_Install {
 			wp_delete_file( $archive_path );
 		}
 
-		if ( is_array( $wp_store_mapping ) ) {
-			delete_transient( 'wps_pending' );
-			if ( false !== $previous_pending ) {
-				set_transient( 'wps_pending', $previous_pending, 15 * MINUTE_IN_SECONDS );
-			}
-		}
+
 
 		$success = ! is_wp_error( $installed ) && true === $installed;
 		$message = is_wp_error( $installed )
