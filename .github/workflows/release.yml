@@ -334,12 +334,33 @@ jobs:
           fi
           VERSION="$MAJOR.$MINOR.$PATCH"
           VERSION="$VERSION" php -r '
-            $p = "wp-quick-install.php";
-            $s = file_get_contents($p);
             $v = getenv("VERSION");
-            $s = preg_replace_callback("/^( \\* Version: )[0-9]+\\.[0-9]+\\.[0-9]+.*$/m", function ($m) use ($v) { return $m[1] . $v; }, $s, 1, $count);
-            if (1 !== $count) { fwrite(STDERR, "Could not update plugin version header.\\n"); exit(1); }
-            file_put_contents($p, $s);
+
+            $plugin_path = "wp-quick-install.php";
+            $plugin = file_get_contents($plugin_path);
+            $plugin = preg_replace_callback(
+              "/^( \\* Version: )[0-9]+\\.[0-9]+\\.[0-9]+.*$/m",
+              function ($m) use ($v) { return $m[1] . $v; },
+              $plugin,
+              1,
+              $plugin_count
+            );
+            if (1 !== $plugin_count) { fwrite(STDERR, "Could not update plugin version header.\\n"); exit(1); }
+            file_put_contents($plugin_path, $plugin);
+
+            $manifest_path = "wp-store.json";
+            $manifest = json_decode(file_get_contents($manifest_path), true);
+            if (!is_array($manifest) || empty($manifest["slug"]) || "wp-quick-install" !== $manifest["slug"]) {
+              fwrite(STDERR, "WP-Store manifest is invalid or has the wrong slug.\\n"); exit(1);
+            }
+            $manifest["version"] = $v;
+            file_put_contents($manifest_path, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\\n");
+
+            $readme_path = "readme.txt";
+            $readme = file_get_contents($readme_path);
+            $readme = preg_replace("/^Stable tag: .*$/m", "Stable tag: " . $v, $readme, 1, $readme_count);
+            if (1 !== $readme_count) { fwrite(STDERR, "Could not update readme stable tag.\\n"); exit(1); }
+            file_put_contents($readme_path, $readme);
           '
           echo "value=$VERSION" >> "$GITHUB_OUTPUT"
           echo "previous_tag=$PREVIOUS_TAG" >> "$GITHUB_OUTPUT"
@@ -447,7 +468,7 @@ jobs:
             if (1 !== $count) { fwrite(STDERR, "Could not write release version.\\n"); exit(1); }
             file_put_contents($p, $s);
           '
-          git add wp-quick-install.php
+          git add wp-quick-install.php wp-store.json readme.txt
           if ! git diff --cached --quiet; then git commit -m "chore(release): v$VERSION [skip ci]"; fi
           git tag "v$VERSION"
           git push --atomic origin "HEAD:refs/heads/$GITHUB_REF_NAME" "refs/tags/v$VERSION"
