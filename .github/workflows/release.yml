@@ -40,12 +40,6 @@ jobs:
         wordpress: ['7.1.5', '7.2']
     steps:
       - uses: actions/checkout@v7
-      - name: Check out WP-Store for integration tests
-        uses: actions/checkout@v7
-        with:
-          repository: mariuszjarota/wp-store
-          ref: main
-          path: wp-store
       - name: Configure WordPress test environment
         run: |
           cat > .wp-env.json <<'JSON'
@@ -63,6 +57,12 @@ jobs:
           test -s languages/wp-quick-install-pl_PL.mo
       - name: Start WordPress
         run: npx --yes --package=@wordpress/env wp-env start
+      - name: Check out WP-Store for integration tests
+        uses: actions/checkout@v7
+        with:
+          repository: mariuszjarota/wp-store
+          ref: main
+          path: wp-store
       - name: Package WP-Store integration fixture
         run: |
           set -euo pipefail
