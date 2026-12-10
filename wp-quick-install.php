@@ -6,7 +6,6 @@
  * Author: Mariusz Jarota
  * Author URI: https://www.mariuszjarota.pl
  * Requires at least: 7.1.5
- * Tested up to: 7.2
  * Requires PHP: 7.4
  * License: GPL-2.0-or-later
  * Text Domain: wp-quick-install
@@ -151,8 +150,11 @@ final class WP_Quick_Install {
 
 	public function handle_batch_install() {
 		if ( ! current_user_can( 'upload_plugins' ) && ! current_user_can( 'install_themes' ) ) { wp_die( esc_html__( 'You are not allowed to install plugins on this site.', 'wp-quick-install' ) ); }
-		check_admin_referer( 'wp_quick_install_batch' );
-		if ( empty( $_FILES['archives']['name'] ) || ! is_array( $_FILES['archives']['name'] ) ) { wp_die( esc_html__( 'Please choose a valid .zip file.', 'wp-quick-install' ) ); }
+		if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'wp_quick_install_batch' ) ) {
+			wp_die( esc_html__( 'Security check failed.', 'wp-quick-install' ) );
+		}
+		$archives = isset( $_FILES['archives'] ) && is_array( $_FILES['archives'] ) ? $_FILES['archives'] : array();
+		if ( empty( $archives['name'] ) || ! is_array( $archives['name'] ) ) { wp_die( esc_html__( 'Please choose a valid .zip file.', 'wp-quick-install' ) ); }
 		require_once ABSPATH . 'wp-admin/includes/file.php';
 		require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		require_once ABSPATH . 'wp-admin/includes/theme.php';
@@ -160,10 +162,11 @@ final class WP_Quick_Install {
 		require_once ABSPATH . 'wp-admin/includes/class-plugin-upgrader.php';
 		require_once ABSPATH . 'wp-admin/includes/class-theme-upgrader.php';
 		$results = array();
-		foreach ( $_FILES['archives']['name'] as $index => $original_name ) {
-			$name = sanitize_file_name( $original_name );
-			$error = isset( $_FILES['archives']['error'][ $index ] ) ? (int) $_FILES['archives']['error'][ $index ] : UPLOAD_ERR_NO_FILE;
-			$tmp = isset( $_FILES['archives']['tmp_name'][ $index ] ) ? $_FILES['archives']['tmp_name'][ $index ] : '';
+		foreach ( $archives['name'] as $index => $original_name ) {
+			$name = sanitize_file_name( wp_unslash( $original_name ) );
+			$error = isset( $archives['error'][ $index ] ) ? (int) $archives['error'][ $index ] : UPLOAD_ERR_NO_FILE;
+			// PHP supplies tmp_name; normalize it and verify it is an actual HTTP upload before use.
+			$tmp = isset( $archives['tmp_name'][ $index ] ) ? wp_normalize_path( $archives['tmp_name'][ $index ] ) : '';
 			if ( UPLOAD_ERR_NO_FILE === $error ) { continue; }
 			if ( UPLOAD_ERR_OK !== $error || ! $tmp || ! is_uploaded_file( $tmp ) || ! preg_match( '/\.zip$/i', $name ) ) {
 				$results[] = array( 'name' => $name, 'message' => __( 'Invalid ZIP archive.', 'wp-quick-install' ), 'success' => false ); continue;
@@ -194,7 +197,7 @@ final class WP_Quick_Install {
 	}
 
 	public function render_batch_results() {
-		if ( empty( $_GET['wp-quick-install-results'] ) ) { return; }
+		if ( ! isset( $_GET['wp-quick-install-results'] ) || '1' !== sanitize_text_field( wp_unslash( $_GET['wp-quick-install-results'] ) ) ) { return; }
 		$key = 'wp_quick_install_results_' . get_current_user_id();
 		$results = get_transient( $key );
 		delete_transient( $key );
@@ -207,6 +210,7 @@ final class WP_Quick_Install {
 			$type_label = isset( $result['type'] ) ? ( 'plugin' === $result['type'] ? __( 'Plugin', 'wp-quick-install' ) : __( 'Theme', 'wp-quick-install' ) ) : 'ZIP';
 			echo '<li><strong>' . esc_html( $result['name'] ) . '</strong> — ' . esc_html( $result['message'] ) . ' <span>(' . esc_html( $type_label ) . ')</span></li>';
 		}
+		// translators: 1: number of successful installations, 2: total number of uploaded archives.
 		echo '</ul><p>' . esc_html( sprintf( __( 'Installed successfully: %1$d of %2$d.', 'wp-quick-install' ), $successes, count( $results ) ) ) . '</p></div>';
 	}
 
