@@ -1,10 +1,11 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: WP Quick Install 1.5.2\\n"
-"Language: pl_PL\\n"
-"Content-Type: text/plain; charset=UTF-8\\n"
-"Content-Transfer-Encoding: 8bit\\n"
-"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\\n"
+"Project-Id-Version: WP Quick Install 1.5.3\n"
+"Language: pl_PL\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"MIME-Version: 1.0\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
 
 msgid "Quick Install"
 msgstr "Szybka instalacja"
@@ -74,3 +75,6 @@ msgstr "Motyw"
 
 msgid "Installed successfully: %1$d of %2$d."
 msgstr "Pomyślnie zainstalowano: %1$d z %2$d."
+
+msgid "Security check failed."
+msgstr "Kontrola bezpieczeństwa nie powiodła się."
