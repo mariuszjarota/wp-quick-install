@@ -24,6 +24,13 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
+      - name: Compile Polish translations
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes gettext
+          msgfmt --check --check-format -o languages/wp-quick-install-pl_PL.mo languages/wp-quick-install-pl_PL.po
+          test -s languages/wp-quick-install-pl_PL.mo
+
       - name: Prepare clean plugin package
         run: |
           set -euo pipefail
