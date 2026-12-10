@@ -96,7 +96,7 @@ final class WP_Quick_Install {
 				break;
 			}
 			$name = (string) $stat['name'];
-			if ( false !== strpos( $name, chr( 0 ) ) || false !== strpos( $name, '\\\\' ) || '/' === $name[0] || preg_match( '/^[A-Za-z]:/', $name ) || false !== strpos( $name, ':' ) ) {
+			if ( false !== strpos( $name, chr( 0 ) ) || false !== strpos( $name, '\\' ) || '/' === $name[0] || preg_match( '/^[A-Za-z]:/', $name ) || false !== strpos( $name, ':' ) ) {
 				$error = new WP_Error( 'unsafe_archive_path', __( 'Invalid ZIP archive.', 'wp-quick-install' ) );
 				break;
 			}
@@ -432,7 +432,7 @@ final class WP_Quick_Install {
 		$capability = 'appearance_page_' . self::THEME_PAGE_SLUG === $hook_suffix ? 'install_themes' : 'upload_plugins';
 		if ( ! current_user_can( $capability ) ) { return; }
 		$plugin_data = get_file_data( __FILE__, array( 'Version' => 'Version' ) );
-		$version = ! empty( $plugin_data['Version'] ) ? $plugin_data['Version'] : '1.6.2';
+		$version = ! empty( $plugin_data['Version'] ) ? $plugin_data['Version'] : '1.6.3';
 		wp_enqueue_style( 'wp-quick-install', plugin_dir_url( __FILE__ ) . 'assets/quick-install.css', array(), $version );
 		wp_enqueue_script( 'wp-quick-install', plugin_dir_url( __FILE__ ) . 'assets/quick-install.js', array(), $version, true );
 		wp_localize_script( 'wp-quick-install', 'WPQuickInstall', array(
