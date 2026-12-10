@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+<title id="title">WP Quick Install</title><desc id="desc">Liquid glass WordPress installation box icon.</desc>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#06223b"/><stop offset=".55" stop-color="#00182e"/><stop offset="1" stop-color="#001126"/></linearGradient>
+ <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1cfaff"/><stop offset=".5" stop-color="#00b8ed"/><stop offset="1" stop-color="#0873cf"/></linearGradient>
+ <linearGradient id="glass" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff" stop-opacity=".96"/><stop offset=".48" stop-color="#b9eaff" stop-opacity=".86"/><stop offset="1" stop-color="#48d9ff" stop-opacity=".72"/></linearGradient>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#00d9ff"/><stop offset=".55" stop-color="#0879ee"/><stop offset="1" stop-color="#123fbd"/></linearGradient>
+ <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#74ffd4"/><stop offset=".55" stop-color="#00d6ad"/><stop offset="1" stop-color="#008b8a"/></linearGradient>
+ <linearGradient id="box" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#00c9ff"/><stop offset=".5" stop-color="#0873d8"/><stop offset="1" stop-color="#00d9b8"/></linearGradient>
+ <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="17" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur in="SourceAlpha" stdDeviation="13"/><feOffset dy="12"/><feComponentTransfer><feFuncA type="linear" slope=".45"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1024" height="1024" rx="150" fill="url(#bg)"/>
+<rect x="14" y="14" width="996" height="996" rx="142" fill="none" stroke="url(#cyan)" stroke-width="13" filter="url(#glow)"/>
+<path d="M170 570 C85 485 180 385 340 350 M680 320 C900 330 965 450 820 560" fill="none" stroke="#00eaff" stroke-width="12" opacity=".8" filter="url(#glow)"/>
+<circle cx="512" cy="340" r="238" fill="#062b4b" fill-opacity=".7" stroke="url(#glass)" stroke-width="17" filter="url(#shadow)"/>
+<circle cx="512" cy="340" r="211" fill="none" stroke="#d9f6ff" stroke-opacity=".75" stroke-width="5"/>
+<path d="M355 250h128q22 0 22 22t-22 22h-50l82 210-65 74-110-284h-28q-22 0-22-22t22-22h43zm170 0h126q22 0 22 22t-22 22h-46l-76 230-39-95 48-130h-13q-22 0-22-22t22-22z" fill="url(#glass)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+<g filter="url(#shadow)">
+ <path d="M260 500h145q31 0 31 31v31q0 26 26 26t26-26v-31q0-31 31-31h39v225H260q-31 0-31-31V531q0-31 31-31z" fill="url(#blue)" stroke="#9cecff" stroke-width="10"/>
+ <path d="M590 515h185q32 0 32 32v180H540V565q0-50 50-50z" fill="url(#green)" stroke="#a9ffe9" stroke-width="10"/>
+ <circle cx="620" cy="547" r="12" fill="#006d69"/><circle cx="660" cy="547" r="12" fill="#006d69"/><circle cx="700" cy="547" r="12" fill="#006d69"/>
+ <path d="M580 675l73-63 40 44 31-26 57 67H580z" fill="#d9fff6" fill-opacity=".82"/>
+ <circle cx="744" cy="620" r="17" fill="#d9fff6"/>
+ <path d="M362 606v-45q0-20 20-20t20 20v45h29q21 0 21 21t-21 21h-8v32q0 20-20 20t-20-20v-32h-8q-21 0-21-21t21-21h7z" fill="#f3fbff"/>
+</g>
+<g filter="url(#shadow)">
+ <path d="M180 680l270 58 62 22 62-22 270-58 73 112-225 115v75q0 35-35 35H337q-35 0-35-35v-75L107 792z" fill="url(#box)" stroke="#80efff" stroke-width="10" stroke-linejoin="round"/>
+ <path d="M180 680l270 58 62 22-150 145q-18 17-39 6L107 792z" fill="url(#glass)" stroke="#e9fbff" stroke-width="9" stroke-linejoin="round"/>
+ <path d="M844 680l-270 58-62 22 150 145q18 17 39 6l216-119z" fill="url(#glass)" stroke="#e9fbff" stroke-width="9" stroke-linejoin="round"/>
+ <path d="M512 760v145m-58-58 58 58 58-58" fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M430 916v34q0 16 16 16h132q16 0 16-16v-34" fill="none" stroke="#fff" stroke-width="24" stroke-linecap="round"/>
+</g>
+</svg>
