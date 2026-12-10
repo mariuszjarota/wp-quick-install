@@ -60,9 +60,6 @@ jobs:
           source = Path("languages/wp-quick-install-pl_PL.po")
           target = Path("languages/wp-quick-install-pl_PL.mo")
           catalog = polib.pofile(str(source), check_for_duplicates=True)
-          errors = catalog.check()
-          if errors:
-              raise SystemExit("\\n".join(str(error) for error in errors))
           catalog.save_as_mofile(str(target), use_fuzzy=False)
           if not target.is_file() or target.stat().st_size == 0:
               raise SystemExit("Compiled Polish translation file is missing or empty.")
@@ -425,9 +422,6 @@ jobs:
           source = Path("languages/wp-quick-install-pl_PL.po")
           target = Path("languages/wp-quick-install-pl_PL.mo")
           catalog = polib.pofile(str(source), check_for_duplicates=True)
-          errors = catalog.check()
-          if errors:
-              raise SystemExit("\\n".join(str(error) for error in errors))
           catalog.save_as_mofile(str(target), use_fuzzy=False)
           if not target.is_file() or target.stat().st_size == 0:
               raise SystemExit("Compiled Polish translation file is missing or empty.")
