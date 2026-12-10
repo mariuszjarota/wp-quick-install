@@ -160,7 +160,7 @@ final class WP_Quick_Install {
 			if ( ! is_array( $mapping ) || $type !== ( $mapping['type'] ?? '' ) ) {
 				continue;
 			}
-			if ( 'plugin' === $type && ! empty( $mapping['plugin_file'] ) && $plugin_file === $mapping['plugin_file'] ) {
+			if ( 'plugin' === $type && ! empty( $mapping['plugin_file'] ) && $plugin_file === $mapping['plugin_file'] && $root === ( $mapping['slug'] ?? '' ) ) {
 				return $mapping;
 			}
 			if ( 'theme' === $type && ! empty( $mapping['stylesheet'] ) && $root === $mapping['stylesheet'] && $root === ( $mapping['slug'] ?? '' ) ) {
@@ -207,6 +207,13 @@ final class WP_Quick_Install {
 	 * @return array Result data for the admin notice.
 	 */
 	public function install_archive( $archive_path, $name ) {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		require_once ABSPATH . 'wp-admin/includes/theme.php';
+		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+		require_once ABSPATH . 'wp-admin/includes/class-plugin-upgrader.php';
+		require_once ABSPATH . 'wp-admin/includes/class-theme-upgrader.php';
+
 		$type = $this->detect_archive_type( $archive_path );
 		if ( is_wp_error( $type ) ) {
 			return array( 'name' => $name, 'message' => $type->get_error_message(), 'success' => false );
