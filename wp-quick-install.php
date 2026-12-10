@@ -192,6 +192,21 @@ final class WP_Quick_Install {
 		} else {
 			return new WP_Error( 'unknown_archive', __( 'Unsupported archive: neither a plugin nor a theme was found.', 'wp-quick-install' ) );
 		}
+
+		/*
+		 * When WP-Store is active, delegate the final archive policy check to
+		 * its own validator. This keeps both plugins aligned as WP-Store's ZIP
+		 * contract evolves instead of maintaining two subtly different policies.
+		 */
+		if ( class_exists( 'WP_Store_Zip' ) ) {
+			$store_root = WP_Store_Zip::validate( $archive_path, $type, $root );
+			if ( is_wp_error( $store_root ) ) {
+				return $store_root;
+			}
+			if ( $root !== $store_root ) {
+				return new WP_Error( 'wp_store_zip_root_mismatch', __( 'The ZIP package root is incompatible with WP-Store.', 'wp-quick-install' ) );
+			}
+		}
 		return array(
 			'root'        => $root,
 			'type'        => $type,
@@ -260,7 +275,7 @@ final class WP_Quick_Install {
 			if ( ! is_array( $mapping ) || $type !== ( $mapping['type'] ?? '' ) ) {
 				continue;
 			}
-			if ( 'plugin' === $type && ! empty( $mapping['plugin_file'] ) && $plugin_file === $mapping['plugin_file'] && $root === ( $mapping['slug'] ?? '' ) ) {
+			if ( 'plugin' === $type && $root === ( $mapping['slug'] ?? '' ) ) {
 				return $mapping;
 			}
 			if ( 'theme' === $type && ! empty( $mapping['stylesheet'] ) && $root === $mapping['stylesheet'] && $root === ( $mapping['slug'] ?? '' ) ) {
@@ -282,11 +297,25 @@ final class WP_Quick_Install {
 			return;
 		}
 
+		/*
+		 * WP-Store's upgrader_process_complete callback may have refreshed the
+		 * mapping (including the plugin entry file) during Plugin_Upgrader::install().
+		 * Start from that current record so Quick Install never writes stale
+		 * ownership metadata back over WP-Store's result.
+		 */
+		$key     = sanitize_key( $mapping['type'] ) . ':' . sanitize_title( $mapping['slug'] );
+		$records = WP_Store_Manifest::all();
+		if ( isset( $records[ $key ] ) && is_array( $records[ $key ] ) ) {
+			$mapping = $records[ $key ];
+		}
+
 		if ( 'plugin' === $mapping['type'] ) {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';
-			$plugins = get_plugins();
-			if ( isset( $plugins[ $mapping['plugin_file'] ] ) ) {
-				$mapping['version'] = isset( $plugins[ $mapping['plugin_file'] ]['Version'] ) ? $plugins[ $mapping['plugin_file'] ]['Version'] : $mapping['version'];
+			$plugins = get_plugins( '/' . sanitize_title( $mapping['slug'] ) );
+			if ( ! empty( $plugins ) ) {
+				$plugin_file           = key( $plugins );
+				$mapping['plugin_file'] = sanitize_text_field( $plugin_file );
+				$mapping['version']     = isset( $plugins[ $plugin_file ]['Version'] ) ? $plugins[ $plugin_file ]['Version'] : $mapping['version'];
 			}
 		} elseif ( 'theme' === $mapping['type'] ) {
 			$theme = wp_get_theme( $mapping['stylesheet'] );
@@ -298,7 +327,6 @@ final class WP_Quick_Install {
 		$mapping['updated_at'] = time();
 		WP_Store_Manifest::put( $mapping );
 	}
-
 	/**
 	 * Install or replace one already-validated local ZIP without leaving Quick Install.
 	 *
