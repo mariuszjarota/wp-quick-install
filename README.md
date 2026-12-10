@@ -17,7 +17,7 @@
 
 ## Key Features
 
-- Install multiple plugin and theme ZIP files in one batch, including replacing existing installations from local ZIP packages. When WP-Store is active, Quick Install uses its ZIP security validation and preserves existing GitHub source ownership and update metadata for matching installed resources.
+- Install multiple plugin and theme ZIP files in one batch, including replacing existing installations from local ZIP packages. When WP-Store is active, Quick Install applies strict archive validation compatible with WP-Store and preserves matching GitHub source ownership and update metadata.
 - Drag and drop files or select them from your computer.
 - Mix plugin and theme packages in the same upload.
 - Detect package type and use the matching native WordPress upgrader.
