@@ -417,6 +417,34 @@ jobs:
           cd dist
           zip -qr "$SLUG.zip" "$SLUG"
           unzip -t "$SLUG.zip"
+      - name: Validate WP-Store release metadata
+        env:
+          RELEASE_VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          unzip -q dist/wp-quick-install.zip -d dist/metadata-check
+          php -r '
+            $base = "dist/metadata-check/wp-quick-install/";
+            $version = getenv("RELEASE_VERSION");
+            $manifest = json_decode(file_get_contents($base . "wp-store.json"), true);
+            $header = file_get_contents($base . "wp-quick-install.php");
+            $readme = file_get_contents($base . "readme.txt");
+            preg_match("/^ \\* Version: ([^\\r\\n]+)/m", $header, $plugin_version);
+            preg_match("/^Stable tag: ([^\\r\\n]+)/m", $readme, $stable_tag);
+            if (
+              !is_array($manifest)
+              || "plugin" !== ($manifest["type"] ?? "")
+              || "wp-quick-install" !== ($manifest["slug"] ?? "")
+              || $version !== ($manifest["version"] ?? "")
+              || $version !== ($plugin_version[1] ?? "")
+              || $version !== ($stable_tag[1] ?? "")
+              || !is_file($base . "assets/icon.svg")
+            ) {
+              fwrite(STDERR, "Release ZIP has mismatched WP-Store manifest, plugin/readme version or catalog icon.\\n");
+              exit(1);
+            }
+            echo "WP-Store manifest, plugin header, Stable tag and catalog icon match release $version.\\n";
+          '
       - uses: actions/upload-artifact@v7
         with:
           name: wordpress-build
