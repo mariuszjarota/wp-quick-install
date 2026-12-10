@@ -4,7 +4,7 @@
 
 # WP Quick Install
 
-**Install WordPress plugins and themes in batches — directly from your dashboard.**
+**Install multiple local WordPress plugin and theme ZIP files at once.** Drag and drop your own packages in the WordPress dashboard instead of uploading them one by one.
 
 [![Build and tests](https://github.com/mariuszjarota/wp-quick-install/actions/workflows/release.yml/badge.svg)](https://github.com/mariuszjarota/wp-quick-install/actions/workflows/release.yml)
 [![Plugin Check](https://github.com/mariuszjarota/wp-quick-install/actions/workflows/plugin-check.yml/badge.svg)](https://github.com/mariuszjarota/wp-quick-install/actions/workflows/plugin-check.yml)
@@ -15,56 +15,44 @@
 
 ---
 
-## Overview
+## Key Features
 
-WP Quick Install adds a dedicated upload screen to WordPress administration. Select one or several plugin or theme ZIP archives, drop them into the uploader, and let WordPress handle installation using its native upgrader APIs.
+- Install multiple plugin and theme ZIP files in one batch.
+- Drag and drop files or select them from your computer.
+- Mix plugin and theme packages in the same upload.
+- Detect package type and use the matching native WordPress upgrader.
+- View individual success and failure results.
+- Check administrator capabilities before installation.
+- Validate archive paths and apply archive size and entry limits.
 
-## Features
-
-- **Batch installation** — install multiple ZIP archives in one operation.
-- **Drag and drop** — drop archives into the upload area or choose them from your computer.
-- **Automatic archive detection** — identifies plugin and theme packages independently.
-- **Mixed batches** — install plugins and themes together; each archive is handled by the matching WordPress upgrader.
-- **Per-file results** — see which packages installed successfully and which failed.
-- **Permission checks** — verifies the current user's capability for each detected package type.
-- **Archive safeguards** — rejects unsafe paths, excessive ZIP entry counts and oversized inspected files.
-- **Native WordPress APIs** — uses WordPress upgrader classes rather than a custom installation mechanism.
-- **Polish translations** — includes Polish interface translations.
-
-## Security
-
-The repository is checked by **ClamAV** on pushes and pull requests. The scan checks repository files for known malware signatures.
-
-> The ClamAV workflow is a repository/CI malware scan. It does **not** scan ZIP files selected by an administrator at runtime, and it cannot guarantee detection of every threat. Always obtain plugin and theme packages from sources you trust.
-
-Other automated checks include PHP syntax validation, WordPress activation and packaging tests, and the official WordPress Plugin Check action.
-
-## Requirements
-
-| Requirement | Version |
-|---|---|
-| WordPress | 7.1.5 or newer |
-| PHP | 7.4 or newer |
-| PHP extension | ZipArchive |
+WP Quick Install works only with ZIP files selected and uploaded from your local device. It does not download packages from remote URLs or external servers.
 
 ## Installation
 
-1. Download the latest ZIP from [GitHub Releases](https://github.com/mariuszjarota/wp-quick-install/releases).
-2. In WordPress, open **Plugins → Add New → Upload Plugin**.
-3. Upload the ZIP and activate **WP Quick Install**.
-4. Open **Plugins → Quick Install** or **Appearance → Quick Install**.
-5. Select or drop one or more ZIP archives and start installation.
+1. Download the plugin ZIP from [GitHub Releases](https://github.com/mariuszjarota/wp-quick-install/releases).
+2. In your WordPress dashboard, go to **Plugins → Add New → Upload Plugin**.
+3. Choose the downloaded ZIP, click **Install Now**, then activate **WP Quick Install**.
 
-## Development checks
+## Usage
 
-GitHub Actions runs these workflows on pushes and pull requests:
+1. Open **Plugins → Quick Install** or **Appearance → Quick Install** in the dashboard.
+2. Drag and drop one or more local plugin or theme ZIP files, or select them from your device.
+3. Start the batch installation and review the result for each package.
 
-- **Build and tests** — PHP syntax checks, WordPress activation tests and release ZIP validation.
-- **Plugin Check** — the official WordPress Plugin Check action.
-- **ClamAV malware scan** — signature-based malware scan of repository files.
+## Security & Requirements
 
-You can also start each workflow manually from the repository's **Actions** tab.
+- Installation uses WordPress's native `Plugin_Upgrader` and `Theme_Upgrader` APIs.
+- The plugin checks the current user's capabilities before installing plugins or themes.
+- Archive paths, entry counts and inspected file sizes are validated.
+- GitHub Actions runs automated checks, including PHP/WordPress tests, WordPress Plugin Check and ClamAV malware scanning of repository files.
+- **ClamAV scans the repository in CI; it does not scan uploaded ZIP files at runtime.** Only install packages from sources you trust.
+
+| Requirement | Minimum version |
+|---|---|
+| WordPress | 7.1.5 |
+| PHP | 7.4 |
+| PHP extension | ZipArchive |
 
 ## License
 
-WP Quick Install is free and open-source software licensed under **GNU General Public License v2.0 or later**. See the complete [LICENSE](LICENSE) file.
+Licensed under the **GNU General Public License v2.0 (GPL-2.0)**. See [LICENSE](LICENSE).
