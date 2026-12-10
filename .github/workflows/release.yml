@@ -51,7 +51,7 @@ jobs:
           cat > .wp-env.json <<'JSON'
           {
             "core": "WordPress/WordPress#${{ matrix.wordpress }}",
-            "plugins": [".", "./wp-store"],
+            "plugins": ["."],
             "testsEnvironment": false
           }
           JSON
@@ -63,9 +63,29 @@ jobs:
           test -s languages/wp-quick-install-pl_PL.mo
       - name: Start WordPress
         run: npx --yes --package=@wordpress/env wp-env start
+      - name: Package WP-Store integration fixture
+        run: |
+          set -euo pipefail
+          mkdir -p .ci/wp-store
+          rsync -a wp-store/ .ci/wp-store/ \
+            --exclude='.git' --exclude='.github' --exclude='tests' --exclude='vendor' \
+            --exclude='README.md' --exclude='AGENTS.md' --exclude='CONTRIBUTING.md' \
+            --exclude='composer.json' --exclude='composer.lock' \
+            --exclude='phpcs.xml.dist' --exclude='phpstan.neon.dist' --exclude='phpunit.xml.dist'
+          cd .ci
+          zip -qr ../wp-store-ci.zip wp-store
+          unzip -t ../wp-store-ci.zip
+
+      - name: Install WP-Store into the clean WordPress site
+        run: |
+          CLI_CONTAINER="$(docker ps --filter 'label=com.docker.compose.service=cli' --format '{{.ID}}' | head -n 1)"
+          test -n "$CLI_CONTAINER"
+          docker cp wp-store-ci.zip "$CLI_CONTAINER:/tmp/wp-store-ci.zip"
+          npx --yes --package=@wordpress/env wp-env run cli wp plugin install /tmp/wp-store-ci.zip --activate
+
       - name: Activate plugin and verify it loads
         run: |
-          npx --yes --package=@wordpress/env wp-env run cli wp plugin activate wp-store wp-quick-install
+          npx --yes --package=@wordpress/env wp-env run cli wp plugin activate wp-quick-install
           npx --yes --package=@wordpress/env wp-env run cli wp eval '
             if ( ! class_exists( "WP_Quick_Install" ) ) {
               fwrite( STDERR, "WP Quick Install class did not load.\\n" );
