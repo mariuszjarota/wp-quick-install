@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WP Quick Install
  * Description: A dedicated drag-and-drop dashboard for installing plugin and theme ZIP files.
- * Version: 1.6.2
+ * Version: 1.6.3
  * Author: Mariusz Jarota
  * Author URI: https://www.mariuszjarota.pl
  * Requires at least: 7.1.5
@@ -67,47 +67,143 @@ final class WP_Quick_Install {
 		<?php
 	}
 
-	private function detect_archive_type( $archive_path ) {
-		if ( ! class_exists( 'ZipArchive' ) ) { return new WP_Error( 'zip_unavailable', __( 'Invalid ZIP archive.', 'wp-quick-install' ) ); }
+	private function inspect_archive( $archive_path ) {
+		if ( ! class_exists( 'ZipArchive' ) || ! is_file( $archive_path ) || ! is_readable( $archive_path ) || filesize( $archive_path ) > self::MAX_ARCHIVE_FILE_SIZE ) {
+			return new WP_Error( 'invalid_zip', __( 'Invalid ZIP archive.', 'wp-quick-install' ) );
+		}
 		$zip = new ZipArchive();
-		if ( true !== $zip->open( $archive_path ) ) { return new WP_Error( 'invalid_zip', __( 'Invalid ZIP archive.', 'wp-quick-install' ) ); }
-		if ( $zip->numFiles > self::MAX_ARCHIVE_FILES ) {
+		if ( true !== $zip->open( $archive_path, ZipArchive::CHECKCONS ) ) {
+			return new WP_Error( 'invalid_zip', __( 'Invalid ZIP archive.', 'wp-quick-install' ) );
+		}
+		if ( 1 > $zip->numFiles || $zip->numFiles > self::MAX_ARCHIVE_FILES ) {
 			$zip->close();
 			return new WP_Error( 'archive_too_many_files', __( 'Invalid ZIP archive.', 'wp-quick-install' ) );
 		}
-		$plugin_found = false;
-		$theme_found = false;
-		$max_size = min( (int) wp_max_upload_size(), self::MAX_ARCHIVE_FILE_SIZE );
-		for ( $i = 0; $i < $zip->numFiles; $i++ ) {
-			$name = $zip->getNameIndex( $i );
-			if ( ! is_string( $name ) || '' === $name || false !== strpos( $name, chr( 0 ) ) ) { continue; }
-			$normalized = str_replace( '\\', '/', $name );
-			$parts = explode( '/', $normalized );
-			$unsafe = 0 === strpos( $normalized, '/' );
-			foreach ( $parts as $part ) {
-				if ( '..' === $part || '.' === $part ) { $unsafe = true; break; }
+
+		$roots         = array();
+		$files         = array();
+		$seen_paths    = array();
+		$expanded_size = 0;
+		$plugin_file   = '';
+		$theme_file    = '';
+		$max_size      = self::MAX_ARCHIVE_FILE_SIZE;
+		$error         = null;
+
+		for ( $index = 0; $index < $zip->numFiles; $index++ ) {
+			$stat = $zip->statIndex( $index );
+			if ( ! is_array( $stat ) || empty( $stat['name'] ) ) {
+				$error = new WP_Error( 'invalid_zip_entry', __( 'Invalid ZIP archive.', 'wp-quick-install' ) );
+				break;
 			}
-			if ( $unsafe ) {
-				$zip->close();
-				return new WP_Error( 'unsafe_archive_path', __( 'Invalid ZIP archive.', 'wp-quick-install' ) );
+			$name = (string) $stat['name'];
+			if ( false !== strpos( $name, chr( 0 ) ) || false !== strpos( $name, '\\\\' ) || '/' === $name[0] || preg_match( '/^[A-Za-z]:/', $name ) || false !== strpos( $name, ':' ) ) {
+				$error = new WP_Error( 'unsafe_archive_path', __( 'Invalid ZIP archive.', 'wp-quick-install' ) );
+				break;
 			}
-			if ( preg_match( '#^[^/]+/[^/]+\.php$#i', $normalized ) || preg_match( '#^[^/]+/style\.css$#i', $normalized ) ) {
-				$stat = $zip->statIndex( $i );
-				if ( ! is_array( $stat ) || ! isset( $stat['size'] ) || $stat['size'] > $max_size ) {
-					$zip->close();
-					return new WP_Error( 'archive_header_too_large', __( 'Invalid ZIP archive.', 'wp-quick-install' ) );
+			$normalized = rtrim( $name, '/' );
+			$segments   = explode( '/', $normalized );
+			if ( '' === $normalized || in_array( '..', $segments, true ) || in_array( '.', $segments, true ) || in_array( '', $segments, true ) ) {
+				$error = new WP_Error( 'unsafe_archive_path', __( 'Invalid ZIP archive.', 'wp-quick-install' ) );
+				break;
+			}
+			$path_key = strtolower( $normalized );
+			if ( isset( $seen_paths[ $path_key ] ) ) {
+				$error = new WP_Error( 'duplicate_archive_path', __( 'Invalid ZIP archive.', 'wp-quick-install' ) );
+				break;
+			}
+			$is_directory = '/' === substr( $name, -1 );
+			if ( ! $is_directory ) {
+				foreach ( $seen_paths as $existing_path => $existing_type ) {
+					if ( 0 === strpos( $existing_path, $path_key . '/' ) || ( 'file' === $existing_type && 0 === strpos( $path_key, $existing_path . '/' ) ) ) {
+						$error = new WP_Error( 'archive_path_conflict', __( 'Invalid ZIP archive.', 'wp-quick-install' ) );
+						break 2;
+					}
 				}
-				$content = $zip->getFromIndex( $i, $max_size + 1 );
-				if ( ! is_string( $content ) ) { continue; }
-				if ( preg_match( '#^[^/]+/[^/]+\.php$#i', $normalized ) && preg_match( '/^[\s\xEF\xBB\xBF]*<\?php[\s\S]{0,12000}?Plugin Name:/mi', $content ) ) { $plugin_found = true; }
-				if ( preg_match( '#^[^/]+/style\.css$#i', $normalized ) && preg_match( '/^[\s\xEF\xBB\xBF]*\/\*[\s\S]{0,12000}?Theme Name\s*:/mi', $content ) ) { $theme_found = true; }
+			}
+			$seen_paths[ $path_key ] = $is_directory ? 'directory' : 'file';
+			$roots[ $segments[0] ]   = true;
+			$size                    = isset( $stat['size'] ) ? absint( $stat['size'] ) : 0;
+			$expanded_size          += $size;
+			if ( $expanded_size > self::MAX_ARCHIVE_FILE_SIZE * 2 ) {
+				$error = new WP_Error( 'archive_expanded_size', __( 'Invalid ZIP archive.', 'wp-quick-install' ) );
+				break;
+			}
+
+			$opsys      = 0;
+			$attributes = 0;
+			if ( $zip->getExternalAttributesIndex( $index, $opsys, $attributes ) && 3 === $opsys ) {
+				$file_type = ( $attributes >> 16 ) & 0170000;
+				if ( ! in_array( $file_type, array( 0, 0100000, 0040000 ), true ) ) {
+					$error = new WP_Error( 'archive_special_file', __( 'Invalid ZIP archive.', 'wp-quick-install' ) );
+					break;
+				}
+			}
+			if ( $is_directory ) {
+				continue;
+			}
+			$files[ $normalized ] = $index;
+			if ( $size > $max_size ) {
+				$error = new WP_Error( 'archive_header_too_large', __( 'Invalid ZIP archive.', 'wp-quick-install' ) );
+				break;
+			}
+			if ( preg_match( '/\\.php$/i', $normalized ) ) {
+				$content = $zip->getFromIndex( $index );
+				if ( ! is_string( $content ) ) {
+					$error = new WP_Error( 'archive_read_failed', __( 'Invalid ZIP archive.', 'wp-quick-install' ) );
+					break;
+				}
+				try {
+					token_get_all( $content, TOKEN_PARSE );
+				} catch ( ParseError $parse_error ) {
+					unset( $parse_error );
+					$error = new WP_Error( 'archive_php_syntax', __( 'The ZIP archive contains a PHP file with invalid syntax.', 'wp-quick-install' ) );
+					break;
+				}
+				if ( 1 === count( $segments ) - 1 && preg_match( '/^[\\s\\xEF\\xBB\\xBF]*<\\?php[\\s\\S]{0,12000}?Plugin Name\\s*:/mi', $content ) ) {
+					$plugin_file = $normalized;
+				}
+			}
+			if ( preg_match( '#^[^/]+/style\\.css$#i', $normalized ) ) {
+				$content = $zip->getFromIndex( $index );
+				if ( is_string( $content ) && preg_match( '/^[\\s\\xEF\\xBB\\xBF]*\\/\\*[\\s\\S]{0,12000}?Theme Name\\s*:/mi', $content ) ) {
+					$theme_file = $normalized;
+				}
 			}
 		}
+
 		$zip->close();
-		if ( $plugin_found && $theme_found ) { return new WP_Error( 'ambiguous_archive', __( 'Archive contains both a plugin and a theme. Use separate ZIP files.', 'wp-quick-install' ) ); }
-		if ( $plugin_found ) { return 'plugin'; }
-		if ( $theme_found ) { return 'theme'; }
-		return new WP_Error( 'unknown_archive', __( 'Unsupported archive: neither a plugin nor a theme was found.', 'wp-quick-install' ) );
+		if ( is_wp_error( $error ) ) {
+			return $error;
+		}
+		if ( 1 !== count( $roots ) ) {
+			return new WP_Error( 'archive_root', __( 'The ZIP archive must contain exactly one top-level directory.', 'wp-quick-install' ) );
+		}
+		$root = (string) key( $roots );
+		if ( ! preg_match( '/^[A-Za-z0-9._-]{1,120}$/', $root ) ) {
+			return new WP_Error( 'archive_root_name', __( 'Invalid ZIP archive.', 'wp-quick-install' ) );
+		}
+		if ( $plugin_file && $theme_file ) {
+			return new WP_Error( 'ambiguous_archive', __( 'Archive contains both a plugin and a theme. Use separate ZIP files.', 'wp-quick-install' ) );
+		}
+		if ( $plugin_file ) {
+			$type = 'plugin';
+		} elseif ( $theme_file ) {
+			$type = 'theme';
+		} else {
+			return new WP_Error( 'unknown_archive', __( 'Unsupported archive: neither a plugin nor a theme was found.', 'wp-quick-install' ) );
+		}
+		return array(
+			'root'        => $root,
+			'type'        => $type,
+			'plugin_file' => $plugin_file,
+			'stylesheet'  => 'theme' === $type ? $root : '',
+			'files'       => array_keys( $files ),
+		);
+	}
+
+	private function detect_archive_type( $archive_path ) {
+		$inspection = $this->inspect_archive( $archive_path );
+		return is_wp_error( $inspection ) ? $inspection : $inspection['type'];
 	}
 
 	/**
@@ -126,9 +222,13 @@ final class WP_Quick_Install {
 			return null;
 		}
 
-		$root = WP_Store_Zip::validate( $archive_path, $type );
-		if ( is_wp_error( $root ) ) {
-			return $root;
+		$inspection = $this->inspect_archive( $archive_path );
+		if ( is_wp_error( $inspection ) ) {
+			return $inspection;
+		}
+		$root = $inspection['root'];
+		if ( $type !== $inspection['type'] ) {
+			return new WP_Error( 'wp_store_zip_type', __( 'The ZIP package type does not match the detected resource type.', 'wp-quick-install' ) );
 		}
 
 		$archive = new ZipArchive();
@@ -232,9 +332,10 @@ final class WP_Quick_Install {
 		$previous_pending = class_exists( 'WP_Store_Manifest' ) ? get_transient( 'wps_pending' ) : false;
 		if ( is_array( $wp_store_mapping ) ) {
 			/*
-			 * WP-Store uses this pending mapping to normalize the extracted package
-			 * directory and to refresh the existing source-owned manifest on install.
-			 * Reuse the exact mapping; never assign an arbitrary local ZIP a GitHub source.
+			 * WP-Store uses this transient to normalize the extracted package and to
+			 * refresh the existing ownership manifest after the upgrader completes.
+			 * Only the exact existing mapping is reused; local packages never gain
+			 * a fabricated GitHub source assignment.
 			 */
 			set_transient( 'wps_pending', $wp_store_mapping, 15 * MINUTE_IN_SECONDS );
 		}
