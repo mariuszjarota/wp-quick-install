@@ -347,7 +347,9 @@ final class WP_Quick_Install {
 		$installed = $upgrader->install(
 			$archive_path,
 			array(
-				'overwrite_package' => true,
+				'overwrite_package'           => true,
+				'clear_destination'           => false,
+				'abort_if_destination_exists' => false,
 			)
 		);
 		$upgrader_output = ob_get_clean();
