@@ -1,6 +1,6 @@
 {
-  "type": "plugin",
-  "slug": "wp-quick-install",
-  "name": "WP Quick Install",
-  "version": "1.6.3"
-}
+    "type": "plugin",
+    "slug": "wp-quick-install",
+    "name": "WP Quick Install",
+    "version": "1.7.0"
+}\n
