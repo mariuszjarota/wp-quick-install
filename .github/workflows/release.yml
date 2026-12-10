@@ -71,6 +71,83 @@ jobs:
             }
             echo "WP Quick Install activated successfully.\\n";
           '
+      - name: Verify native plugin and theme overwrite stays non-interactive
+        run: |
+          set -euo pipefail
+          mkdir -p fixtures/plugin-v1/fixture-plugin fixtures/plugin-v2/fixture-plugin
+          mkdir -p fixtures/theme-v1/fixture-theme fixtures/theme-v2/fixture-theme
+          cat > fixtures/plugin-v1/fixture-plugin/fixture-plugin.php <<'PHP'
+          <?php
+          /*
+          Plugin Name: WP Quick Install Upgrade Fixture
+          Version: 1.0.0
+          */
+          PHP
+          cat > fixtures/plugin-v2/fixture-plugin/fixture-plugin.php <<'PHP'
+          <?php
+          /*
+          Plugin Name: WP Quick Install Upgrade Fixture
+          Version: 2.0.0
+          */
+          PHP
+          cat > fixtures/theme-v1/fixture-theme/style.css <<'CSS'
+          /*
+          Theme Name: WP Quick Install Upgrade Fixture
+          Version: 1.0.0
+          */
+          CSS
+          cat > fixtures/theme-v1/fixture-theme/index.php <<'PHP'
+          <?php // Fixture theme v1.
+          PHP
+          cat > fixtures/theme-v2/fixture-theme/style.css <<'CSS'
+          /*
+          Theme Name: WP Quick Install Upgrade Fixture
+          Version: 2.0.0
+          */
+          CSS
+          cat > fixtures/theme-v2/fixture-theme/index.php <<'PHP'
+          <?php // Fixture theme v2.
+          PHP
+          (cd fixtures/plugin-v1 && zip -qr ../fixture-plugin-v1.zip fixture-plugin)
+          (cd fixtures/plugin-v2 && zip -qr ../fixture-plugin-v2.zip fixture-plugin)
+          (cd fixtures/theme-v1 && zip -qr ../fixture-theme-v1.zip fixture-theme)
+          (cd fixtures/theme-v2 && zip -qr ../fixture-theme-v2.zip fixture-theme)
+          CLI_CONTAINER="$(docker ps --filter 'label=com.docker.compose.service=cli' --format '{{.ID}}' | head -n 1)"
+          test -n "$CLI_CONTAINER"
+          docker cp fixtures/fixture-plugin-v1.zip "$CLI_CONTAINER:/tmp/fixture-plugin-v1.zip"
+          docker cp fixtures/fixture-plugin-v2.zip "$CLI_CONTAINER:/tmp/fixture-plugin-v2.zip"
+          docker cp fixtures/fixture-theme-v1.zip "$CLI_CONTAINER:/tmp/fixture-theme-v1.zip"
+          docker cp fixtures/fixture-theme-v2.zip "$CLI_CONTAINER:/tmp/fixture-theme-v2.zip"
+          npx --yes --package=@wordpress/env wp-env run cli wp plugin install /tmp/fixture-plugin-v1.zip --activate
+          npx --yes --package=@wordpress/env wp-env run cli wp theme install /tmp/fixture-theme-v1.zip
+          npx --yes --package=@wordpress/env wp-env run cli wp eval '
+            require_once ABSPATH . "wp-admin/includes/class-wp-upgrader.php";
+            require_once ABSPATH . "wp-admin/includes/class-plugin-upgrader.php";
+            require_once ABSPATH . "wp-admin/includes/class-theme-upgrader.php";
+            require_once ABSPATH . "wp-admin/includes/plugin.php";
+            $plugin_upgrader = new Plugin_Upgrader( new Automatic_Upgrader_Skin() );
+            $plugin_result = $plugin_upgrader->install( "/tmp/fixture-plugin-v2.zip", array( "overwrite_package" => true ) );
+            if ( true !== $plugin_result ) {
+              fwrite( STDERR, "Plugin ZIP overwrite failed: " . ( is_wp_error( $plugin_result ) ? $plugin_result->get_error_message() : "unknown error" ) . "\\n" );
+              exit( 1 );
+            }
+            $plugin_data = get_plugin_data( WP_PLUGIN_DIR . "/fixture-plugin/fixture-plugin.php" );
+            if ( "2.0.0" !== $plugin_data["Version"] || ! is_plugin_active( "fixture-plugin/fixture-plugin.php" ) ) {
+              fwrite( STDERR, "Plugin ZIP overwrite did not update the existing plugin or preserve activation.\\n" );
+              exit( 1 );
+            }
+            $theme_upgrader = new Theme_Upgrader( new Automatic_Upgrader_Skin() );
+            $theme_result = $theme_upgrader->install( "/tmp/fixture-theme-v2.zip", array( "overwrite_package" => true ) );
+            if ( true !== $theme_result ) {
+              fwrite( STDERR, "Theme ZIP overwrite failed: " . ( is_wp_error( $theme_result ) ? $theme_result->get_error_message() : "unknown error" ) . "\\n" );
+              exit( 1 );
+            }
+            if ( "2.0.0" !== wp_get_theme( "fixture-theme" )->get( "Version" ) ) {
+              fwrite( STDERR, "Theme ZIP overwrite did not update the existing theme.\\n" );
+              exit( 1 );
+            }
+            echo "Existing plugin and theme ZIP packages updated in-place using non-interactive native upgraders.\\n";
+          '
       - name: Stop WordPress
         if: always()
         run: npx --yes --package=@wordpress/env wp-env stop || true
