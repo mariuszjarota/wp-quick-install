@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WP Quick Install
  * Description: A dedicated drag-and-drop dashboard for installing plugin and theme ZIP files.
- * Version: 1.6.0
+ * Version: 1.6.1
  * Author: Mariusz Jarota
  * Author URI: https://www.mariuszjarota.pl
  * Requires at least: 7.1.5
@@ -139,13 +139,26 @@ final class WP_Quick_Install {
 			if ( ! current_user_can( $capability ) ) {
 				$results[] = array( 'name' => $name, 'type' => $type, 'message' => __( 'You do not have permission to install this archive type.', 'wp-quick-install' ), 'success' => false ); continue;
 			}
-			$skin_class = 'plugin' === $type ? 'Plugin_Installer_Skin' : 'Theme_Installer_Skin';
+			/*
+			 * Use a non-interactive skin: the core installer skin displays its own
+			 * "already installed" confirmation page for existing plugin/theme folders.
+			 * That page leaves this batch workflow and can expire before confirmation.
+			 *
+			 * The native upgrader still validates and installs the package. Enabling
+			 * overwrite_package makes an existing matching destination update in-place
+			 * instead of sending the administrator to the core upload confirmation UI.
+			 */
 			$upgrader_class = 'plugin' === $type ? 'Plugin_Upgrader' : 'Theme_Upgrader';
-			$skin = new $skin_class( array( 'type' => 'upload', 'title' => '', 'skip_header_footer' => true ) );
+			$skin = new Automatic_Upgrader_Skin();
 			$upgrader = new $upgrader_class( $skin );
 			ob_start();
-			$installed = $upgrader->install( $tmp );
-			ob_end_clean();
+			$installed = $upgrader->install(
+				$tmp,
+				array(
+					'overwrite_package' => true,
+				)
+			);
+			$upgrader_output = ob_get_clean();
 			if ( file_exists( $tmp ) ) { wp_delete_file( $tmp ); }
 			$success = ! is_wp_error( $installed ) && true === $installed;
 			$message = is_wp_error( $installed ) ? $installed->get_error_message() : ( $success ? __( 'Installation completed.', 'wp-quick-install' ) : __( 'Installation failed.', 'wp-quick-install' ) );
