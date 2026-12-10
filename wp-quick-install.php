@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WP Quick Install
  * Description: A dedicated drag-and-drop dashboard for installing plugin and theme ZIP files.
- * Version: 1.5.2
+ * Version: 1.5.3
  * Author: Mariusz Jarota
  * Author URI: https://www.mariuszjarota.pl
  * Requires at least: 7.1.5
