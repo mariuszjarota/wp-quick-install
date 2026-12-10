@@ -4,7 +4,7 @@ Tags: plugin installer, theme installer, bulk install, upload, zip
 Requires at least: 7.1.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.5.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -30,9 +30,14 @@ Yes. The installer detects the ZIP contents. The same applies to plugin ZIP file
 Yes. Each archive is independently detected and handled by the matching WordPress upgrader.
 
 = What permissions are needed? =
-The account must have the WordPress capability required by the detected archive type: upload_plugins for plugins and install_themes for themes.
+The account must have the capability required by each detected archive type: upload_plugins for plugins and install_themes for themes.
 
 == Changelog ==
+
+= 1.5.2 =
+* Hardened archive inspection against unsafe paths, excessive entry counts and oversized inspected files.
+* Fixed per-archive capability checks for mixed batches.
+* Updated plugin metadata and documentation.
 
 = 1.5.0 =
 * Added multi-file selection and multi-archive drag and drop.
