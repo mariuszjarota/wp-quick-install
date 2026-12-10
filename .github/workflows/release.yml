@@ -419,7 +419,7 @@ jobs:
           unzip -t "$SLUG.zip"
       - name: Validate WP-Store release metadata
         env:
-          RELEASE_VERSION: ${{ needs.build.outputs.version }}
+          RELEASE_VERSION: ${{ steps.version.outputs.value }}
         run: |
           set -euo pipefail
           unzip -q dist/wp-quick-install.zip -d dist/metadata-check
