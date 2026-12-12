@@ -564,7 +564,7 @@ jobs:
               fwrite(STDERR, "WP-Store manifest is invalid or has the wrong slug.\\n"); exit(1);
             }
             $manifest["version"] = $v;
-            file_put_contents($manifest_path, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\\n");
+            file_put_contents($manifest_path, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
 
             $readme_path = "readme.txt";
             $readme = file_get_contents($readme_path);
