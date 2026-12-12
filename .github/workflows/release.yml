@@ -29,6 +29,18 @@ jobs:
           coverage: none
       - name: Lint PHP files
         run: find . -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l
+      - name: Validate WP-Store manifest JSON and plugin version
+        run: |
+          php -r '
+            $manifest = json_decode(file_get_contents("wp-store.json"), true, 512, JSON_THROW_ON_ERROR);
+            $plugin = file_get_contents("wp-quick-install.php");
+            preg_match("/^ \\* Version: ([^\\r\\n]+)/m", $plugin, $version);
+            if (( $manifest["type"] ?? "" ) !== "plugin" || ( $manifest["slug"] ?? "" ) !== "wp-quick-install" || ( $manifest["version"] ?? "" ) !== ( $version[1] ?? "" )) {
+              fwrite(STDERR, "WP-Store manifest does not match the plugin type, slug and version.\\n");
+              exit(1);
+            }
+            echo "WP-Store manifest is valid JSON and matches plugin metadata.\\n";
+          '
 
   wordpress:
     name: WordPress ${{ matrix.wordpress }} install test
@@ -564,7 +576,7 @@ jobs:
               fwrite(STDERR, "WP-Store manifest is invalid or has the wrong slug.\\n"); exit(1);
             }
             $manifest["version"] = $v;
-            file_put_contents($manifest_path, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\\n");
+            file_put_contents($manifest_path, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL);
 
             $readme_path = "readme.txt";
             $readme = file_get_contents($readme_path);
