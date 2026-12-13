@@ -23,6 +23,7 @@ final class WP_Quick_Install {
 	const MAX_ARCHIVE_FILE_SIZE = 67108864;
 
 	public function __construct() {
+		add_action( 'init', array( $this, 'load_textdomain' ), 0 );
 		add_action( 'admin_menu', array( $this, 'register_admin_pages' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_action( 'admin_post_wp_quick_install_batch', array( $this, 'handle_batch_install' ) );
@@ -31,6 +32,18 @@ final class WP_Quick_Install {
 		add_action( 'admin_notices', array( $this, 'render_batch_results' ) );
 	}
 
+
+	/**
+	 * Load translations bundled with this plugin for the active WordPress locale.
+	 *
+	 * Register the plugin's custom language directory before admin hooks evaluate
+	 * translated strings. This also lets WordPress reload the catalog on locale switches.
+	 *
+	 * @return void
+	 */
+	public function load_textdomain() {
+		load_plugin_textdomain( 'wp-quick-install', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
+	}
 
 	public function register_admin_pages() {
 		add_submenu_page( 'plugins.php', __( 'Quick Install', 'wp-quick-install' ), __( 'Quick Install', 'wp-quick-install' ), 'upload_plugins', self::PLUGIN_PAGE_SLUG, array( $this, 'render_plugin_page' ) );

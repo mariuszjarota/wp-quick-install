@@ -137,3 +137,15 @@ msgstr ""
 
 msgid "Installation complete"
 msgstr ""
+
+msgid "The ZIP archive contains a PHP file with invalid syntax."
+msgstr ""
+
+msgid "The ZIP archive must contain exactly one top-level directory."
+msgstr ""
+
+msgid "The ZIP package root is incompatible with WP-Store."
+msgstr ""
+
+msgid "The ZIP package type does not match the detected resource type."
+msgstr ""
