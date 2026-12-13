@@ -421,9 +421,12 @@ final class WP_Quick_Install {
 		}
 
 		$upload = $_FILES['archive'];
-		$name   = isset( $upload['name'] ) ? sanitize_file_name( wp_unslash( $upload['name'] ) ) : '';
-		$tmp    = isset( $upload['tmp_name'] ) ? wp_normalize_path( $upload['tmp_name'] ) : '';
-		$error  = isset( $upload['error'] ) ? (int) $upload['error'] : UPLOAD_ERR_NO_FILE;
+		if ( ! isset( $upload['name'], $upload['tmp_name'], $upload['error'] ) || ! is_string( $upload['name'] ) || ! is_string( $upload['tmp_name'] ) || ! is_numeric( $upload['error'] ) ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid ZIP archive.', 'wp-quick-install' ) ), 400 );
+		}
+		$name  = sanitize_file_name( wp_unslash( $upload['name'] ) );
+		$tmp   = wp_normalize_path( $upload['tmp_name'] );
+		$error = (int) $upload['error'];
 		if ( UPLOAD_ERR_OK !== $error || ! $tmp || ! is_uploaded_file( $tmp ) || ! preg_match( '/\.zip$/i', $name ) ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid ZIP archive.', 'wp-quick-install' ) ), 400 );
 		}
@@ -570,6 +573,7 @@ final class WP_Quick_Install {
 			'ajaxUrl' => admin_url( 'admin-ajax.php' ),
 			'nonce' => wp_create_nonce( 'wp_quick_install_ajax' ),
 			'installTitle' => __( 'Installing files', 'wp-quick-install' ),
+			'installComplete' => __( 'Installation complete', 'wp-quick-install' ),
 			'installing' => __( 'Installing', 'wp-quick-install' ),
 			'installSuccess' => __( 'Installed successfully', 'wp-quick-install' ),
 			'installFailure' => __( 'Installation failed', 'wp-quick-install' ),
