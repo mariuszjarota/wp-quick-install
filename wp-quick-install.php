@@ -512,6 +512,8 @@ final class WP_Quick_Install {
 			'activationFailed' => __( 'Activation failed', 'wp-quick-install' ),
 			'requestFailed' => __( 'The server could not complete the request.', 'wp-quick-install' ),
 			'networkError' => __( 'A network error interrupted the request.', 'wp-quick-install' ),
+			'timeoutError' => __( 'The request timed out. Check the plugin list before retrying.', 'wp-quick-install' ),
+			'notAttempted' => __( 'Not attempted because the previous request did not complete.', 'wp-quick-install' ),
 		) );
 	}
 }
