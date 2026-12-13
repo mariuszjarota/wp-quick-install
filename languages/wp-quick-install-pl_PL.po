@@ -196,3 +196,5 @@ msgstr "Nie udało się zweryfikować przesłanego pliku. Spróbuj ponownie."
 msgid "Only .zip archives are supported."
 msgstr "Obsługiwane są wyłącznie archiwa .zip."
 
+msgid "Installation stopped after a request error. Some files were not attempted."
+msgstr "Instalacja została przerwana po błędzie żądania. Niektóre pliki nie zostały przetworzone."
