@@ -139,6 +139,7 @@
 					masterLabel.className = 'wp-quick-install-master';
 					var master = document.createElement('input');
 					master.type = 'checkbox';
+					master.className = 'wp-quick-install-switch';
 					master.checked = true;
 					var masterText = document.createElement('span');
 					masterText.textContent = WPQuickInstall.activateAll;
@@ -151,7 +152,7 @@
 						var label = document.createElement('label');
 						var checkbox = document.createElement('input');
 						checkbox.type = 'checkbox';
-						checkbox.className = 'wp-quick-install-plugin-toggle';
+						checkbox.className = 'wp-quick-install-plugin-toggle wp-quick-install-switch';
 						checkbox.value = plugin.file;
 						checkbox.checked = true;
 						var name = document.createElement('span');
