@@ -345,7 +345,7 @@
 
 			request(WPQuickInstall.ajaxUrl, data, function (percent) {
 				currentPercent = percent;
-				setRowStatus(row, text('uploadPercent', 'Uploading: {percent}%').replace('{percent}', String(percent)), 'running');
+				setRowStatus(row, percent >= 100 ? text('installing', 'Installing…') : text('uploadPercent', 'Uploading: {percent}%').replace('{percent}', String(percent)), 'running');
 				updateOverall(percent);
 			}, function (error, response) {
 				var result = response && response.result ? response.result : null;
@@ -362,7 +362,7 @@
 					}
 				}
 				currentIndex += 1;
-				updateOverall(100);
+				updateOverall(0);
 				window.setTimeout(installNext, 120);
 			});
 		}
