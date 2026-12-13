@@ -29,12 +29,30 @@ final class WP_Quick_Install_Ajax {
 	}
 
 	/**
+	 * Verify the AJAX nonce without passing malformed non-string input to core.
+	 *
+	 * @return void
+	 */
+	private function verify_nonce() {
+		$nonce = isset( $_REQUEST['nonce'] ) && is_string( $_REQUEST['nonce'] )
+			? sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) )
+			: '';
+
+		if ( ! wp_verify_nonce( $nonce, 'wp_quick_install_ajax' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'Security check failed.', 'wp-quick-install' ) ),
+				403
+			);
+		}
+	}
+
+	/**
 	 * Install one uploaded archive and return its result without redirecting.
 	 *
 	 * @return void
 	 */
 	public function install_archive() {
-		check_ajax_referer( 'wp_quick_install_ajax', 'nonce' );
+		$this->verify_nonce();
 
 		if ( ! current_user_can( 'upload_plugins' ) && ! current_user_can( 'install_themes' ) ) {
 			wp_send_json_error(
@@ -51,9 +69,15 @@ final class WP_Quick_Install_Ajax {
 		}
 
 		$upload = $_FILES['archive'];
-		$name   = isset( $upload['name'] ) ? sanitize_file_name( wp_unslash( $upload['name'] ) ) : '';
-		$error  = isset( $upload['error'] ) ? (int) $upload['error'] : UPLOAD_ERR_NO_FILE;
-		$tmp    = isset( $upload['tmp_name'] ) ? wp_normalize_path( $upload['tmp_name'] ) : '';
+		$name   = isset( $upload['name'] ) && is_string( $upload['name'] )
+			? sanitize_file_name( wp_unslash( $upload['name'] ) )
+			: '';
+		$error  = isset( $upload['error'] ) && is_numeric( $upload['error'] )
+			? (int) $upload['error']
+			: UPLOAD_ERR_NO_FILE;
+		$tmp    = isset( $upload['tmp_name'] ) && is_string( $upload['tmp_name'] )
+			? wp_normalize_path( wp_unslash( $upload['tmp_name'] ) )
+			: '';
 
 		if (
 			UPLOAD_ERR_OK !== $error ||
