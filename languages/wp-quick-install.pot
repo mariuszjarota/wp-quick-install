@@ -195,3 +195,5 @@ msgstr ""
 msgid "Only .zip archives are supported."
 msgstr ""
 
+msgid "Installation stopped after a request error. Some files were not attempted."
+msgstr ""
