@@ -135,3 +135,6 @@ msgstr "Wtyczka została aktywowana."
 
 msgid "Installation is complete, but your account cannot activate plugins."
 msgstr "Instalacja została zakończona, ale Twoje konto nie ma uprawnień do aktywowania wtyczek."
+
+msgid "Installation complete"
+msgstr "Instalacja zakończona"
