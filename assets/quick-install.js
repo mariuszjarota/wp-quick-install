@@ -70,7 +70,13 @@
 					body: data,
 					headers: { 'X-Requested-With': 'XMLHttpRequest' }
 				}).then(function (response) {
-					return response.json().then(function (payload) {
+					return response.text().then(function (body) {
+						var payload;
+						try {
+							payload = JSON.parse(body);
+						} catch (parseError) {
+							throw new Error(WPQuickInstall.installFailure);
+						}
 						if (!response.ok || !payload || !payload.success) {
 							var message = payload && payload.data && payload.data.message;
 							throw new Error(message || WPQuickInstall.installFailure);
