@@ -15,12 +15,9 @@
 	function request(url, data, onUploadProgress, done) {
 		var xhr = new XMLHttpRequest();
 		xhr.open('POST', url, true);
-		xhr.responseType = 'json';
 		xhr.onload = function () {
-			var response = xhr.response;
-			if (!response && xhr.responseText) {
-				try { response = JSON.parse(xhr.responseText); } catch (error) { response = null; }
-			}
+			var response = null;
+			try { response = xhr.responseText ? JSON.parse(xhr.responseText) : xhr.response; } catch (error) { response = null; }
 			if (xhr.status >= 200 && xhr.status < 300 && response && response.success) {
 				done(null, response.data || {});
 				return;
@@ -292,7 +289,7 @@
 				return;
 			}
 			if (event.key !== 'Tab') return;
-			var focusable = Array.prototype.slice.call(overlay.querySelectorAll('button:not([disabled]), input:not([disabled])')).filter(function (node) { return !node.hidden; });
+			var focusable = Array.prototype.slice.call(overlay.querySelectorAll('button:not([disabled]), input:not([disabled])')).filter(function (node) { return !node.hidden && !node.closest('[hidden]'); });
 			if (!focusable.length) {
 				event.preventDefault();
 				panel.focus();
@@ -360,7 +357,7 @@
 					var label = result.type === 'theme' ? text('themeInstalled', 'Theme installed') : text('pluginInstalled', 'Plugin installed');
 					setRowStatus(row, result.message || label, 'success');
 					results.push(result);
-					if (result.type === 'plugin' && result.plugin_file) {
+					if (result.type === 'plugin' && result.plugin_file && WPQuickInstall.canActivate) {
 						pluginRows.push({ pluginFile: result.plugin_file, name: result.plugin_name || file.name, item: item, status: status, checkbox: null });
 					}
 				}
