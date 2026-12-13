@@ -196,8 +196,8 @@
 							response.results.forEach(function (result) {
 								var toggle = toggles.find(function (candidate) { return candidate.value === result.file; });
 								if (toggle) {
-									toggle.disabled = true;
-									toggle.checked = !!result.success;
+									toggle.disabled = !!result.success;
+									toggle.checked = !result.success;
 									toggle.parentNode.title = result.message;
 								}
 							});
