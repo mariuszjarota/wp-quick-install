@@ -29,6 +29,8 @@ jobs:
           coverage: none
       - name: Lint PHP files
         run: find . -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l
+      - name: Validate JavaScript syntax
+        run: node --check assets/quick-install.js
       - name: Validate WP-Store manifest JSON and plugin version
         run: |
           php -r '
@@ -132,6 +134,19 @@ jobs:
               exit( 1 );
             }
             echo "WP Quick Install activated successfully.\\n";
+          '
+      - name: Verify AJAX installation and activation hooks
+        run: |
+          npx --yes --package=@wordpress/env wp-env run cli wp eval '
+            if ( false === has_action( "wp_ajax_wp_quick_install_install" ) ) {
+              fwrite( STDERR, "Quick Install AJAX installation handler is not registered.\\n" );
+              exit( 1 );
+            }
+            if ( false === has_action( "wp_ajax_wp_quick_install_activate" ) ) {
+              fwrite( STDERR, "Quick Install AJAX activation handler is not registered.\\n" );
+              exit( 1 );
+            }
+            echo "Quick Install AJAX installation and activation handlers are registered.\\n";
           '
       - name: Verify WP-Store catalog package contract
         run: |
