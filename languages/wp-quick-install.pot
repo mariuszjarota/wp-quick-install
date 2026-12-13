@@ -179,3 +179,19 @@ msgstr ""
 
 msgid "Not attempted because the previous request did not complete."
 msgstr ""
+
+msgid "The uploaded file exceeds the server upload size limit."
+msgstr ""
+
+msgid "The file was only partially uploaded. Please try again."
+msgstr ""
+
+msgid "The uploaded file could not be received. Please try again."
+msgstr ""
+
+msgid "The uploaded file could not be verified. Please try again."
+msgstr ""
+
+msgid "Only .zip archives are supported."
+msgstr ""
+
