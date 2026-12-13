@@ -483,7 +483,7 @@ final class WP_Quick_Install {
 				$results[] = array( 'file' => $plugin_file, 'success' => true, 'message' => __( 'Plugin is already active.', 'wp-quick-install' ) );
 				continue;
 			}
-			$activation = activate_plugin( $plugin_file, '', is_multisite(), true );
+			$activation = activate_plugin( $plugin_file, '', false, true );
 			$results[]  = array(
 				'file'    => $plugin_file,
 				'success' => ! is_wp_error( $activation ),
@@ -571,6 +571,8 @@ final class WP_Quick_Install {
 			'noPlugins' => __( 'Installation is complete. There are no newly installed plugins to activate.', 'wp-quick-install' ),
 			'activationFailure' => __( 'Some plugins could not be activated. Review the results below.', 'wp-quick-install' ),
 			'close' => __( 'Close', 'wp-quick-install' ),
+			'canActivate' => current_user_can( 'activate_plugins' ),
+			'activationUnavailable' => __( 'Installation is complete, but your account cannot activate plugins.', 'wp-quick-install' ),
 		) );
 	}
 }
