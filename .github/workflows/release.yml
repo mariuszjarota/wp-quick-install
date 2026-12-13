@@ -148,36 +148,36 @@ jobs:
             wp_mkdir_p( $fixture_dir );
             file_put_contents(
               $fixture_dir . "/wpqi-activation-fixture.php",
-              "<?php\\n/**\\n * Plugin Name: WPQI Activation Fixture\\n * Version: 1.0.0\\n */\\n"
+              "<?php\n/**\n * Plugin Name: WPQI Activation Fixture\n * Version: 1.0.0\n */\n"
             );
             wp_clean_plugins_cache( true );
             $ajax = new WP_Quick_Install_Ajax( new WP_Quick_Install() );
             $plugin_file = "wpqi-activation-fixture/wpqi-activation-fixture.php";
             $selected = $ajax->activate_selected_plugins( array( $plugin_file, "../../wp-config.php", $plugin_file, array( "invalid" ) ) );
             if ( is_wp_error( $selected ) || 2 !== count( $selected ) || empty( $selected[0]["success"] ) || ! empty( $selected[1]["success"] ) || ! is_plugin_active( $plugin_file ) ) {
-              fwrite( STDERR, "Selected plugin activation, duplicate filtering or invalid path handling failed.\\n" ); exit( 1 );
+              fwrite( STDERR, "Selected plugin activation, duplicate filtering or invalid path handling failed.\n" ); exit( 1 );
             }
             $already_active = $ajax->activate_selected_plugins( array( $plugin_file ) );
             if ( is_wp_error( $already_active ) || empty( $already_active[0]["success"] ) || "Plugin is already active." !== $already_active[0]["message"] ) {
-              fwrite( STDERR, "Already-active plugin handling failed.\\n" ); exit( 1 );
+              fwrite( STDERR, "Already-active plugin handling failed.\n" ); exit( 1 );
             }
             $missing = $ajax->activate_selected_plugins( array( "missing-plugin/missing.php" ) );
             if ( is_wp_error( $missing ) || ! empty( $missing[0]["success"] ) ) {
-              fwrite( STDERR, "Missing plugin handling failed.\\n" ); exit( 1 );
+              fwrite( STDERR, "Missing plugin handling failed.\n" ); exit( 1 );
             }
             if ( ! is_wp_error( $ajax->activate_selected_plugins( array() ) ) ) {
-              fwrite( STDERR, "Empty activation selection was not rejected.\\n" ); exit( 1 );
+              fwrite( STDERR, "Empty activation selection was not rejected.\n" ); exit( 1 );
             }
             $too_many = array();
             for ( $i = 0; $i < 101; $i++ ) { $too_many[] = "missing-" . $i . "/plugin.php"; }
             if ( ! is_wp_error( $ajax->activate_selected_plugins( $too_many ) ) ) {
-              fwrite( STDERR, "Oversized activation selection was not rejected.\\n" ); exit( 1 );
+              fwrite( STDERR, "Oversized activation selection was not rejected.\n" ); exit( 1 );
             }
             deactivate_plugins( $plugin_file );
             unlink( $fixture_dir . "/wpqi-activation-fixture.php" );
             rmdir( $fixture_dir );
             wp_clean_plugins_cache( true );
-            echo "AJAX activation selection edge cases passed.\\n";
+            echo "AJAX activation selection edge cases passed.\n";
           '
       - name: Verify WP-Store catalog package contract
         run: |
