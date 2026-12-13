@@ -78,3 +78,91 @@ msgstr "Pomyślnie zainstalowano: %1$d z %2$d."
 
 msgid "Security check failed."
 msgstr "Kontrola bezpieczeństwa nie powiodła się."
+
+msgid "Installing packages"
+msgstr "Instalowanie pakietów"
+
+msgid "Keep this window open while your files are installed."
+msgstr "Pozostaw to okno otwarte podczas instalowania plików."
+
+msgid "Installation progress"
+msgstr "Postęp instalacji"
+
+msgid "Preparing installation…"
+msgstr "Przygotowywanie instalacji…"
+
+msgid "Package {current} of {total}"
+msgstr "Pakiet {current} z {total}"
+
+msgid "Waiting"
+msgstr "Oczekiwanie"
+
+msgid "Uploading…"
+msgstr "Przesyłanie…"
+
+msgid "Uploading: {percent}%"
+msgstr "Przesyłanie: {percent}%"
+
+msgid "Installation phase completed."
+msgstr "Etap instalacji został zakończony."
+
+msgid "Installation complete"
+msgstr "Instalacja zakończona"
+
+msgid "Review the installed plugins and choose which ones to activate."
+msgstr "Sprawdź zainstalowane wtyczki i wybierz, które aktywować."
+
+msgid "Activate all installed plugins"
+msgstr "Aktywuj wszystkie zainstalowane wtyczki"
+
+msgid "Choose which newly installed plugins to activate."
+msgstr "Wybierz, które nowo zainstalowane wtyczki aktywować."
+
+msgid "Activate selected"
+msgstr "Aktywuj wybrane"
+
+msgid "Finish"
+msgstr "Zakończ"
+
+msgid "Activating selected plugins…"
+msgstr "Aktywowanie wybranych wtyczek…"
+
+msgid "Activation step completed. Review any errors and retry if needed."
+msgstr "Etap aktywacji został zakończony. Sprawdź błędy i w razie potrzeby ponów próbę."
+
+msgid "Plugin installed"
+msgstr "Wtyczka zainstalowana"
+
+msgid "Theme installed"
+msgstr "Motyw zainstalowany"
+
+msgid "Activated"
+msgstr "Aktywowano"
+
+msgid "Activation failed"
+msgstr "Aktywacja nie powiodła się"
+
+msgid "The server could not complete the request."
+msgstr "Serwer nie mógł wykonać żądania."
+
+msgid "A network error interrupted the request."
+msgstr "Błąd sieci przerwał żądanie."
+
+msgid "You are not allowed to install plugins or themes on this site."
+msgstr "Nie masz uprawnień do instalowania wtyczek ani motywów w tej witrynie."
+
+msgid "You are not allowed to activate plugins on this site."
+msgstr "Nie masz uprawnień do aktywowania wtyczek w tej witrynie."
+
+msgid "Select at least one installed plugin to activate."
+msgstr "Wybierz co najmniej jedną zainstalowaną wtyczkę do aktywacji."
+
+msgid "Plugin is already active."
+msgstr "Wtyczka jest już aktywna."
+
+msgid "The selected plugin is no longer installed."
+msgstr "Wybrana wtyczka nie jest już zainstalowana."
+
+msgid "Plugin activated successfully."
+msgstr "Wtyczka została pomyślnie aktywowana."
+
