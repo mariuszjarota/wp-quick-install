@@ -77,3 +77,91 @@ msgstr ""
 
 msgid "Security check failed."
 msgstr ""
+
+msgid "Installing packages"
+msgstr ""
+
+msgid "Keep this window open while your files are installed."
+msgstr ""
+
+msgid "Installation progress"
+msgstr ""
+
+msgid "Preparing installation…"
+msgstr ""
+
+msgid "Package {current} of {total}"
+msgstr ""
+
+msgid "Waiting"
+msgstr ""
+
+msgid "Uploading…"
+msgstr ""
+
+msgid "Uploading: {percent}%"
+msgstr ""
+
+msgid "Installation phase completed."
+msgstr ""
+
+msgid "Installation complete"
+msgstr ""
+
+msgid "Review the installed plugins and choose which ones to activate."
+msgstr ""
+
+msgid "Activate all installed plugins"
+msgstr ""
+
+msgid "Choose which newly installed plugins to activate."
+msgstr ""
+
+msgid "Activate selected"
+msgstr ""
+
+msgid "Finish"
+msgstr ""
+
+msgid "Activating selected plugins…"
+msgstr ""
+
+msgid "Activation step completed. Review any errors and retry if needed."
+msgstr ""
+
+msgid "Plugin installed"
+msgstr ""
+
+msgid "Theme installed"
+msgstr ""
+
+msgid "Activated"
+msgstr ""
+
+msgid "Activation failed"
+msgstr ""
+
+msgid "The server could not complete the request."
+msgstr ""
+
+msgid "A network error interrupted the request."
+msgstr ""
+
+msgid "You are not allowed to install plugins or themes on this site."
+msgstr ""
+
+msgid "You are not allowed to activate plugins on this site."
+msgstr ""
+
+msgid "Select at least one installed plugin to activate."
+msgstr ""
+
+msgid "Plugin is already active."
+msgstr ""
+
+msgid "The selected plugin is no longer installed."
+msgstr ""
+
+msgid "Plugin activated successfully."
+msgstr ""
+
