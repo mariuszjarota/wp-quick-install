@@ -115,10 +115,15 @@ final class WP_Quick_Install_Ajax {
 	 */
 	public function activate_selected_plugins( $requested ) {
 		if ( ! is_array( $requested ) ) {
-			return new WP_Error( 'invalid_plugin_selection', __( 'Select at least one installed plugin to activate.', 'wp-quick-install' ) );
+			return new WP_Error(
+				'invalid_plugin_selection',
+				__( 'Select at least one installed plugin to activate.', 'wp-quick-install' )
+			);
 		}
 
-		$requested = array_values( array_unique( array_filter( array_map( 'sanitize_text_field', array_filter( $requested, 'is_string' ) ) ) ) );
+		$requested = array_filter( $requested, 'is_string' );
+		$requested = array_map( 'sanitize_text_field', $requested );
+		$requested = array_values( array_unique( array_filter( $requested ) ) );
 		if ( empty( $requested ) || count( $requested ) > 100 ) {
 			return new WP_Error( 'invalid_plugin_selection', __( 'Select at least one installed plugin to activate.', 'wp-quick-install' ) );
 		}
