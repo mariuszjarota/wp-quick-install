@@ -152,7 +152,7 @@ final class WP_Quick_Install_Ajax {
 				continue;
 			}
 
-			$activation = activate_plugin( $plugin_file, '', false, true );
+			$activation = activate_plugin( $plugin_file, '', false, false );
 			$results[]   = array(
 				'plugin_file' => $plugin_file,
 				'success'     => ! is_wp_error( $activation ),
