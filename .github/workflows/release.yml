@@ -29,6 +29,8 @@ jobs:
           coverage: none
       - name: Lint PHP files
         run: find . -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l
+      - name: Validate JavaScript syntax
+        run: node --check assets/quick-install.js
       - name: Validate WP-Store manifest JSON and plugin version
         run: |
           php -r '
@@ -132,6 +134,50 @@ jobs:
               exit( 1 );
             }
             echo "WP Quick Install activated successfully.\\n";
+          '
+      - name: Verify AJAX installation and activation hooks
+        run: |
+          npx --yes --package=@wordpress/env wp-env run cli wp eval '
+            if ( false === has_action( "wp_ajax_wp_quick_install_install" ) ) {
+              fwrite( STDERR, "Quick Install AJAX installation handler is not registered.\\n" );
+              exit( 1 );
+            }
+            if ( false === has_action( "wp_ajax_wp_quick_install_activate" ) ) {
+              fwrite( STDERR, "Quick Install AJAX activation handler is not registered.\\n" );
+              exit( 1 );
+            }
+            echo "Quick Install AJAX installation and activation handlers are registered.\\n";
+          '
+      - name: Test selected plugin activation, invalid paths and duplicate entries
+        run: |
+          set -euo pipefail
+          mkdir -p fixtures/wpqi-activation-fixture
+          cat > fixtures/wpqi-activation-fixture/wpqi-activation-fixture.php <<'PHP'
+          <?php
+          /*
+          Plugin Name: WP Quick Install Activation Fixture
+          Version: 1.0.0
+          */
+          PHP
+          CLI_CONTAINER="$(docker ps --filter 'label=com.docker.compose.service=cli' --format '{{.ID}}' | head -n 1)"
+          test -n "$CLI_CONTAINER"
+          docker cp fixtures/wpqi-activation-fixture "$CLI_CONTAINER:/var/www/html/wp-content/plugins/wpqi-activation-fixture"
+          npx --yes --package=@wordpress/env wp-env run cli wp eval '
+            wp_set_current_user( 1 );
+            wp_clean_plugins_cache( true );
+            $installer = new WP_Quick_Install();
+            $plugin_file = "wpqi-activation-fixture/wpqi-activation-fixture.php";
+            $results = $installer->activate_selected_plugins( array( "../wp-config.php", $plugin_file, $plugin_file ) );
+            if ( 2 !== count( $results ) || ! empty( $results[0]["success"] ) || empty( $results[1]["success"] ) || ! is_plugin_active( $plugin_file ) ) {
+              fwrite( STDERR, "Selected activation, invalid path rejection or duplicate suppression failed.\\n" );
+              exit( 1 );
+            }
+            $again = $installer->activate_selected_plugins( array( $plugin_file ) );
+            if ( 1 !== count( $again ) || empty( $again[0]["success"] ) || "Plugin is already active." !== $again[0]["message"] ) {
+              fwrite( STDERR, "Already-active plugin handling failed.\\n" );
+              exit( 1 );
+            }
+            echo "Selected plugin activation, invalid path rejection, duplicate suppression and idempotency passed.\\n";
           '
       - name: Verify WP-Store catalog package contract
         run: |
@@ -299,6 +345,9 @@ jobs:
             if ( is_wp_error( $activation ) ) { fwrite( STDERR, $activation->get_error_message() . "\\n" ); exit( 1 ); }
             $second = $quick_install->install_archive( "/tmp/compat-plugin-v2.zip", "compat-plugin-v2.zip" );
             if ( empty( $second["success"] ) ) { fwrite( STDERR, "Managed plugin ZIP update failed: " . $second["message"] . "\\n" ); exit( 1 ); }
+            if ( "compat-plugin/compat-plugin.php" !== ( $second["plugin_file"] ?? "" ) || "WP Quick Install Compatibility Fixture" !== ( $second["plugin_name"] ?? "" ) ) {
+              fwrite( STDERR, "Quick Install did not return the inspected main plugin file and installed plugin name after updating an existing plugin ZIP.\\n" ); exit( 1 );
+            }
             $plugin_data = get_plugin_data( WP_PLUGIN_DIR . "/compat-plugin/compat-plugin.php" );
             $saved_plugin = WP_Store_Manifest::by_file( "compat-plugin/compat-plugin.php" );
             if ( "2.0.0" !== $plugin_data["Version"] || ! is_plugin_active( "compat-plugin/compat-plugin.php" ) || ! is_array( $saved_plugin ) || "mariuszjarota/wp-store" !== $saved_plugin["repo_full_name"] || "2.0.0" !== $saved_plugin["version"] ) {

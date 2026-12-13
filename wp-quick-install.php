@@ -26,6 +26,8 @@ final class WP_Quick_Install {
 		add_action( 'admin_menu', array( $this, 'register_admin_pages' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_action( 'admin_post_wp_quick_install_batch', array( $this, 'handle_batch_install' ) );
+		add_action( 'wp_ajax_wp_quick_install_install', array( $this, 'ajax_install_archive' ) );
+		add_action( 'wp_ajax_wp_quick_install_activate', array( $this, 'ajax_activate_plugins' ) );
 		add_action( 'admin_notices', array( $this, 'render_batch_results' ) );
 	}
 
@@ -346,10 +348,11 @@ final class WP_Quick_Install {
 		require_once ABSPATH . 'wp-admin/includes/class-plugin-upgrader.php';
 		require_once ABSPATH . 'wp-admin/includes/class-theme-upgrader.php';
 
-		$type = $this->detect_archive_type( $archive_path );
-		if ( is_wp_error( $type ) ) {
-			return array( 'name' => $name, 'message' => $type->get_error_message(), 'success' => false );
+		$inspection = $this->inspect_archive( $archive_path );
+		if ( is_wp_error( $inspection ) ) {
+			return array( 'name' => $name, 'message' => $inspection->get_error_message(), 'success' => false );
 		}
+		$type = $inspection['type'];
 
 		$capability = 'plugin' === $type ? 'upload_plugins' : 'install_themes';
 		if ( ! current_user_can( $capability ) ) {
@@ -400,8 +403,134 @@ final class WP_Quick_Install {
 			$this->sync_wp_store_mapping( $wp_store_mapping );
 		}
 
-		return array( 'name' => $name, 'type' => $type, 'message' => $message, 'success' => $success );
+		$result = array( 'name' => $name, 'type' => $type, 'message' => $message, 'success' => $success );
+		if ( $success && 'plugin' === $type && ! empty( $inspection['plugin_file'] ) ) {
+			wp_clean_plugins_cache( true );
+			$installed_plugins = get_plugins();
+			$plugin_file       = $inspection['plugin_file'];
+			if ( isset( $installed_plugins[ $plugin_file ] ) ) {
+				$plugin_data             = $installed_plugins[ $plugin_file ];
+				$result['plugin_file']   = $plugin_file;
+				$result['plugin_name']   = ! empty( $plugin_data['Name'] ) ? $plugin_data['Name'] : $plugin_file;
+			}
+		}
+
+		return $result;
 	}
+
+
+	/**
+	 * Install one archive during the asynchronous, per-file installation flow.
+	 *
+	 * @return void
+	 */
+	public function ajax_install_archive() {
+		check_ajax_referer( 'wp_quick_install_ajax', 'nonce' );
+		if ( ! current_user_can( 'upload_plugins' ) && ! current_user_can( 'install_themes' ) ) {
+			wp_send_json_error( array( 'message' => __( 'You are not allowed to install plugins or themes on this site.', 'wp-quick-install' ) ), 403 );
+		}
+		if ( ! isset( $_FILES['archive'] ) || ! is_array( $_FILES['archive'] ) ) {
+			wp_send_json_error( array( 'message' => __( 'Please choose a valid .zip file.', 'wp-quick-install' ) ), 400 );
+		}
+
+		$upload = $_FILES['archive'];
+		if ( ! isset( $upload['name'], $upload['tmp_name'], $upload['error'] ) || ! is_string( $upload['name'] ) || ! is_string( $upload['tmp_name'] ) || ! is_numeric( $upload['error'] ) ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid ZIP archive.', 'wp-quick-install' ) ), 400 );
+		}
+		$name  = sanitize_file_name( wp_unslash( $upload['name'] ) );
+		$tmp   = wp_normalize_path( $upload['tmp_name'] );
+		$error = (int) $upload['error'];
+		if ( UPLOAD_ERR_OK !== $error || ! $tmp || ! is_uploaded_file( $tmp ) || ! preg_match( '/\.zip$/i', $name ) ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid ZIP archive.', 'wp-quick-install' ) ), 400 );
+		}
+
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		$result  = $this->install_archive( $tmp, $name );
+		$plugins = array();
+		if ( ! empty( $result['success'] ) && 'plugin' === ( $result['type'] ?? '' ) && ! empty( $result['plugin_file'] ) && isset( $result['plugin_name'] ) ) {
+			$plugins[] = array(
+				'file' => $result['plugin_file'],
+				'name' => $result['plugin_name'],
+			);
+		}
+
+		wp_send_json_success(
+			array(
+				'result'  => $result,
+				'plugins' => $plugins,
+			)
+		);
+	}
+
+	/**
+	 * Activate only explicitly selected, currently installed plugins.
+	 *
+	 * @return void
+	 */
+	/**
+	 * Activate explicitly selected plugins and return an outcome for each unique entry.
+	 *
+	 * This method is separated from the AJAX transport so the activation rules can be
+	 * exercised in the WordPress integration environment without terminating the request.
+	 *
+	 * @param array $requested Plugin file paths submitted by the current user.
+	 * @return array
+	 */
+	public function activate_selected_plugins( $requested ) {
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		$installed = get_plugins();
+		$results   = array();
+		$seen      = array();
+
+		foreach ( $requested as $plugin_file ) {
+			if ( ! is_string( $plugin_file ) || '' === $plugin_file || validate_file( $plugin_file ) || ! isset( $installed[ $plugin_file ] ) ) {
+				$results[] = array(
+					'file'    => is_string( $plugin_file ) ? $plugin_file : '',
+					'success' => false,
+					'message' => __( 'The selected plugin is no longer available.', 'wp-quick-install' ),
+				);
+				continue;
+			}
+			if ( isset( $seen[ $plugin_file ] ) ) {
+				continue;
+			}
+			$seen[ $plugin_file ] = true;
+
+			if ( is_plugin_active( $plugin_file ) ) {
+				$results[] = array( 'file' => $plugin_file, 'success' => true, 'message' => __( 'Plugin is already active.', 'wp-quick-install' ) );
+				continue;
+			}
+
+			$activation = activate_plugin( $plugin_file, '', false, false );
+			$results[]  = array(
+				'file'    => $plugin_file,
+				'success' => ! is_wp_error( $activation ),
+				'message' => is_wp_error( $activation ) ? $activation->get_error_message() : __( 'Plugin activated successfully.', 'wp-quick-install' ),
+			);
+		}
+
+		return $results;
+	}
+
+	/**
+	 * Handle the nonce- and capability-protected plugin activation request.
+	 *
+	 * @return void
+	 */
+	public function ajax_activate_plugins() {
+		check_ajax_referer( 'wp_quick_install_ajax', 'nonce' );
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			wp_send_json_error( array( 'message' => __( 'You are not allowed to activate plugins on this site.', 'wp-quick-install' ) ), 403 );
+		}
+
+		$requested = isset( $_POST['plugins'] ) ? wp_unslash( $_POST['plugins'] ) : array();
+		if ( ! is_array( $requested ) ) {
+			wp_send_json_error( array( 'message' => __( 'The selected plugin list is invalid.', 'wp-quick-install' ) ), 400 );
+		}
+
+		wp_send_json_success( array( 'results' => $this->activate_selected_plugins( $requested ) ) );
+	}
+
 
 	public function handle_batch_install() {
 		if ( ! current_user_can( 'upload_plugins' ) && ! current_user_can( 'install_themes' ) ) { wp_die( esc_html__( 'You are not allowed to install plugins on this site.', 'wp-quick-install' ) ); }
@@ -467,6 +596,23 @@ final class WP_Quick_Install {
 			'installPlugin' => __( 'Install plugin', 'wp-quick-install' ), 'installTheme' => __( 'Install theme', 'wp-quick-install' ),
 			'choose' => __( 'Choose a ZIP file', 'wp-quick-install' ), 'installMany' => __( 'Install selected files', 'wp-quick-install' ),
 			'selectedMany' => __( 'ZIP archives selected:', 'wp-quick-install' ),
+			'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+			'nonce' => wp_create_nonce( 'wp_quick_install_ajax' ),
+			'installTitle' => __( 'Installing files', 'wp-quick-install' ),
+			'installComplete' => __( 'Installation complete', 'wp-quick-install' ),
+			'installing' => __( 'Installing', 'wp-quick-install' ),
+			'installSuccess' => __( 'Installed successfully', 'wp-quick-install' ),
+			'installFailure' => __( 'Installation failed', 'wp-quick-install' ),
+			'activationTitle' => __( 'Choose plugins to activate', 'wp-quick-install' ),
+			'activateAll' => __( 'Activate all plugins', 'wp-quick-install' ),
+			'activateSelected' => __( 'Activate selected', 'wp-quick-install' ),
+			'finish' => __( 'Finish', 'wp-quick-install' ),
+			'working' => __( 'Please wait…', 'wp-quick-install' ),
+			'noPlugins' => __( 'Installation is complete. There are no newly installed plugins to activate.', 'wp-quick-install' ),
+			'activationFailure' => __( 'Some plugins could not be activated. Review the results below.', 'wp-quick-install' ),
+			'close' => __( 'Close', 'wp-quick-install' ),
+			'canActivate' => current_user_can( 'activate_plugins' ),
+			'activationUnavailable' => __( 'Installation is complete, but your account cannot activate plugins.', 'wp-quick-install' ),
 		) );
 	}
 }
