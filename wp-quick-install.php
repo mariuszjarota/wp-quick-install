@@ -432,6 +432,7 @@ final class WP_Quick_Install {
 		}
 
 		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		wp_clean_plugins_cache( true );
 		$before = get_plugins();
 		$result = $this->install_archive( $tmp, $name );
 		$plugins = array();
@@ -484,7 +485,7 @@ final class WP_Quick_Install {
 				continue;
 			}
 			$seen[ $plugin_file ] = true;
-			if ( ! is_string( $plugin_file ) || '' === $plugin_file || validate_file( $plugin_file ) || ! isset( $installed[ $plugin_file ] ) ) {
+			if ( '' === $plugin_file || validate_file( $plugin_file ) || ! isset( $installed[ $plugin_file ] ) ) {
 				$results[] = array(
 					'file'    => is_string( $plugin_file ) ? $plugin_file : '',
 					'success' => false,
