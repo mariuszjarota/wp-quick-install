@@ -26,6 +26,8 @@ final class WP_Quick_Install {
 		add_action( 'admin_menu', array( $this, 'register_admin_pages' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_action( 'admin_post_wp_quick_install_batch', array( $this, 'handle_batch_install' ) );
+		add_action( 'wp_ajax_wp_quick_install_install', array( $this, 'ajax_install_archive' ) );
+		add_action( 'wp_ajax_wp_quick_install_activate', array( $this, 'ajax_activate_plugins' ) );
 		add_action( 'admin_notices', array( $this, 'render_batch_results' ) );
 	}
 
@@ -403,6 +405,94 @@ final class WP_Quick_Install {
 		return array( 'name' => $name, 'type' => $type, 'message' => $message, 'success' => $success );
 	}
 
+
+	/**
+	 * Install one archive during the asynchronous, per-file installation flow.
+	 *
+	 * @return void
+	 */
+	public function ajax_install_archive() {
+		check_ajax_referer( 'wp_quick_install_ajax', 'nonce' );
+		if ( ! current_user_can( 'upload_plugins' ) && ! current_user_can( 'install_themes' ) ) {
+			wp_send_json_error( array( 'message' => __( 'You are not allowed to install plugins or themes on this site.', 'wp-quick-install' ) ), 403 );
+		}
+		if ( ! isset( $_FILES['archive'] ) || ! is_array( $_FILES['archive'] ) ) {
+			wp_send_json_error( array( 'message' => __( 'Please choose a valid .zip file.', 'wp-quick-install' ) ), 400 );
+		}
+
+		$upload = $_FILES['archive'];
+		$name   = isset( $upload['name'] ) ? sanitize_file_name( wp_unslash( $upload['name'] ) ) : '';
+		$tmp    = isset( $upload['tmp_name'] ) ? wp_normalize_path( $upload['tmp_name'] ) : '';
+		$error  = isset( $upload['error'] ) ? (int) $upload['error'] : UPLOAD_ERR_NO_FILE;
+		if ( UPLOAD_ERR_OK !== $error || ! $tmp || ! is_uploaded_file( $tmp ) || ! preg_match( '/\.zip$/i', $name ) ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid ZIP archive.', 'wp-quick-install' ) ), 400 );
+		}
+
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		$before = get_plugins();
+		$result = $this->install_archive( $tmp, $name );
+		$plugins = array();
+		if ( ! empty( $result['success'] ) && 'plugin' === ( $result['type'] ?? '' ) ) {
+			$after = get_plugins();
+			foreach ( $after as $plugin_file => $plugin_data ) {
+				if ( ! isset( $before[ $plugin_file ] ) ) {
+					$plugins[] = array(
+						'file' => $plugin_file,
+						'name' => ! empty( $plugin_data['Name'] ) ? $plugin_data['Name'] : $plugin_file,
+					);
+				}
+			}
+		}
+
+		wp_send_json_success(
+			array(
+				'result'  => $result,
+				'plugins' => $plugins,
+			)
+		);
+	}
+
+	/**
+	 * Activate only explicitly selected, currently installed plugins.
+	 *
+	 * @return void
+	 */
+	public function ajax_activate_plugins() {
+		check_ajax_referer( 'wp_quick_install_ajax', 'nonce' );
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			wp_send_json_error( array( 'message' => __( 'You are not allowed to activate plugins on this site.', 'wp-quick-install' ) ), 403 );
+		}
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		$requested = isset( $_POST['plugins'] ) ? wp_unslash( $_POST['plugins'] ) : array();
+		if ( ! is_array( $requested ) ) {
+			wp_send_json_error( array( 'message' => __( 'The selected plugin list is invalid.', 'wp-quick-install' ) ), 400 );
+		}
+
+		$installed = get_plugins();
+		$results   = array();
+		foreach ( array_unique( $requested ) as $plugin_file ) {
+			if ( ! is_string( $plugin_file ) || '' === $plugin_file || validate_file( $plugin_file ) || ! isset( $installed[ $plugin_file ] ) ) {
+				$results[] = array(
+					'file'    => is_string( $plugin_file ) ? $plugin_file : '',
+					'success' => false,
+					'message' => __( 'The selected plugin is no longer available.', 'wp-quick-install' ),
+				);
+				continue;
+			}
+			if ( is_plugin_active( $plugin_file ) ) {
+				$results[] = array( 'file' => $plugin_file, 'success' => true, 'message' => __( 'Plugin is already active.', 'wp-quick-install' ) );
+				continue;
+			}
+			$activation = activate_plugin( $plugin_file, '', is_multisite(), true );
+			$results[]  = array(
+				'file'    => $plugin_file,
+				'success' => ! is_wp_error( $activation ),
+				'message' => is_wp_error( $activation ) ? $activation->get_error_message() : __( 'Plugin activated successfully.', 'wp-quick-install' ),
+			);
+		}
+		wp_send_json_success( array( 'results' => $results ) );
+	}
+
 	public function handle_batch_install() {
 		if ( ! current_user_can( 'upload_plugins' ) && ! current_user_can( 'install_themes' ) ) { wp_die( esc_html__( 'You are not allowed to install plugins on this site.', 'wp-quick-install' ) ); }
 		if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'wp_quick_install_batch' ) ) {
@@ -467,6 +557,20 @@ final class WP_Quick_Install {
 			'installPlugin' => __( 'Install plugin', 'wp-quick-install' ), 'installTheme' => __( 'Install theme', 'wp-quick-install' ),
 			'choose' => __( 'Choose a ZIP file', 'wp-quick-install' ), 'installMany' => __( 'Install selected files', 'wp-quick-install' ),
 			'selectedMany' => __( 'ZIP archives selected:', 'wp-quick-install' ),
+			'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+			'nonce' => wp_create_nonce( 'wp_quick_install_ajax' ),
+			'installTitle' => __( 'Installing files', 'wp-quick-install' ),
+			'installing' => __( 'Installing', 'wp-quick-install' ),
+			'installSuccess' => __( 'Installed successfully', 'wp-quick-install' ),
+			'installFailure' => __( 'Installation failed', 'wp-quick-install' ),
+			'activationTitle' => __( 'Choose plugins to activate', 'wp-quick-install' ),
+			'activateAll' => __( 'Activate all plugins', 'wp-quick-install' ),
+			'activateSelected' => __( 'Activate selected', 'wp-quick-install' ),
+			'finish' => __( 'Finish', 'wp-quick-install' ),
+			'working' => __( 'Please wait…', 'wp-quick-install' ),
+			'noPlugins' => __( 'Installation is complete. There are no newly installed plugins to activate.', 'wp-quick-install' ),
+			'activationFailure' => __( 'Some plugins could not be activated. Review the results below.', 'wp-quick-install' ),
+			'close' => __( 'Close', 'wp-quick-install' ),
 		) );
 	}
 }
