@@ -153,8 +153,12 @@ jobs:
             wp_clean_plugins_cache( true );
             $ajax = new WP_Quick_Install_Ajax( new WP_Quick_Install() );
             $plugin_file = "wpqi-activation-fixture/wpqi-activation-fixture.php";
+            $activation_hook_fired = false;
+            add_action( "activated_plugin", function ( $activated ) use ( &$activation_hook_fired, $plugin_file ) {
+              if ( $plugin_file === $activated ) { $activation_hook_fired = true; }
+            } );
             $selected = $ajax->activate_selected_plugins( array( $plugin_file, "../../wp-config.php", $plugin_file, array( "invalid" ) ) );
-            if ( is_wp_error( $selected ) || 2 !== count( $selected ) || empty( $selected[0]["success"] ) || ! empty( $selected[1]["success"] ) || ! is_plugin_active( $plugin_file ) ) {
+            if ( is_wp_error( $selected ) || 2 !== count( $selected ) || empty( $selected[0]["success"] ) || ! empty( $selected[1]["success"] ) || ! is_plugin_active( $plugin_file ) || ! $activation_hook_fired ) {
               fwrite( STDERR, "Selected plugin activation, duplicate filtering or invalid path handling failed.\n" ); exit( 1 );
             }
             $already_active = $ajax->activate_selected_plugins( array( $plugin_file ) );
