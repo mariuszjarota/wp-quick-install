@@ -588,6 +588,7 @@ jobs:
           unzip -q dist/wp-quick-install.zip -d extracted
           test -f extracted/wp-quick-install/wp-quick-install.php
           test -f extracted/wp-quick-install/assets/quick-install.js
+          test -s extracted/wp-quick-install/languages/wp-quick-install-pl_PL.mo
           HEADER_VERSION="$(grep -m1 'Version:' extracted/wp-quick-install/wp-quick-install.php | awk -F': ' '{print $2}')"
           test "$HEADER_VERSION" = "${{ needs.build.outputs.version }}"
       - name: Configure clean WordPress
@@ -713,6 +714,7 @@ jobs:
           cd dist
           zip -qr wp-quick-install.zip wp-quick-install
           unzip -t wp-quick-install.zip
+          test -s wp-quick-install/languages/wp-quick-install-pl_PL.mo
       - uses: actions/upload-artifact@v7
         with:
           name: wordpress-pr-build
