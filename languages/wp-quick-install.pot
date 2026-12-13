@@ -165,3 +165,5 @@ msgstr ""
 msgid "Plugin activated successfully."
 msgstr ""
 
+msgid "Installing…"
+msgstr ""
