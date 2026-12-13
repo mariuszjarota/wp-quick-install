@@ -399,12 +399,19 @@ final class WP_Quick_Install {
 		$message = is_wp_error( $installed )
 			? $installed->get_error_message()
 			: ( $success ? __( 'Installation completed.', 'wp-quick-install' ) : __( 'Installation failed.', 'wp-quick-install' ) );
+		$plugin_name = '';
+		if ( $success && 'plugin' === $type ) {
+			$installed_plugins = get_plugins();
+			if ( isset( $installed_plugins[ $inspection['plugin_file'] ]['Name'] ) ) {
+				$plugin_name = $installed_plugins[ $inspection['plugin_file'] ]['Name'];
+			}
+		}
 
 		if ( $success && is_array( $wp_store_mapping ) ) {
 			$this->sync_wp_store_mapping( $wp_store_mapping );
 		}
 
-		return array( 'name' => $name, 'type' => $type, 'message' => $message, 'success' => $success, 'plugin_file' => ( $success && 'plugin' === $type ) ? $inspection['plugin_file'] : '' );
+		return array( 'name' => $name, 'type' => $type, 'message' => $message, 'success' => $success, 'plugin_file' => ( $success && 'plugin' === $type ) ? $inspection['plugin_file'] : '', 'plugin_name' => $plugin_name );
 	}
 
 	public function handle_batch_install() {
@@ -473,6 +480,7 @@ final class WP_Quick_Install {
 			'selectedMany' => __( 'ZIP archives selected:', 'wp-quick-install' ),
 			'ajaxUrl' => admin_url( 'admin-ajax.php' ),
 			'ajaxNonce' => wp_create_nonce( 'wp_quick_install_ajax' ),
+			'canActivate' => current_user_can( 'activate_plugins' ),
 			'progressTitle' => __( 'Installing packages', 'wp-quick-install' ),
 			'progressDescription' => __( 'Keep this window open while your files are installed.', 'wp-quick-install' ),
 			'progressLabel' => __( 'Installation progress', 'wp-quick-install' ),
