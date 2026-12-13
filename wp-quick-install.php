@@ -398,6 +398,7 @@ final class WP_Quick_Install {
 			: ( $success ? __( 'Installation completed.', 'wp-quick-install' ) : __( 'Installation failed.', 'wp-quick-install' ) );
 		$plugin_name = '';
 		if ( $success && 'plugin' === $type ) {
+			wp_clean_plugins_cache( true );
 			$installed_plugins = get_plugins();
 			if ( isset( $installed_plugins[ $inspection['plugin_file'] ]['Name'] ) ) {
 				$plugin_name = $installed_plugins[ $inspection['plugin_file'] ]['Name'];
@@ -408,7 +409,14 @@ final class WP_Quick_Install {
 			$this->sync_wp_store_mapping( $wp_store_mapping );
 		}
 
-		return array( 'name' => $name, 'type' => $type, 'message' => $message, 'success' => $success, 'plugin_file' => ( $success && 'plugin' === $type ) ? $inspection['plugin_file'] : '', 'plugin_name' => $plugin_name );
+		return array(
+			'name'        => $name,
+			'type'        => $type,
+			'message'     => $message,
+			'success'     => $success,
+			'plugin_file' => ( $success && 'plugin' === $type ) ? $inspection['plugin_file'] : '',
+			'plugin_name' => $plugin_name,
+		);
 	}
 
 	public function handle_batch_install() {
