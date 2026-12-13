@@ -73,7 +73,21 @@ jobs:
 
           source = Path("languages/wp-quick-install-pl_PL.po")
           target = Path("languages/wp-quick-install-pl_PL.mo")
+          import re
+
           catalog = polib.pofile(str(source), check_for_duplicates=True)
+          template = polib.pofile("languages/wp-quick-install.pot", check_for_duplicates=True)
+          php = Path("wp-quick-install.php").read_text(encoding="utf-8")
+          pattern = r"""(?:esc_html_e|esc_html__|__|_e)\(\s*'((?:\\.|[^'])*)'\s*,\s*'wp-quick-install'\s*\)"""
+          source_strings = set(re.findall(pattern, php))
+          translated_strings = {entry.msgid for entry in catalog if entry.msgstr.strip()}
+          template_strings = {entry.msgid for entry in template}
+          missing_translations = sorted(source_strings - translated_strings)
+          missing_template_entries = sorted(source_strings - template_strings)
+          if missing_translations:
+              raise SystemExit("Missing Polish translations: " + ", ".join(missing_translations))
+          if missing_template_entries:
+              raise SystemExit("Missing POT entries: " + ", ".join(missing_template_entries))
           catalog.save_as_mofile(str(target))
           if not target.is_file() or target.stat().st_size == 0:
               raise SystemExit("Compiled Polish translation file is missing or empty.")
