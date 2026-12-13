@@ -94,7 +94,7 @@
 					if (event.key === 'Escape' || event.key === 'Tab') {
 						if (event.key === 'Escape') { event.preventDefault(); return; }
 						var focusable = overlay.querySelectorAll('button:not(:disabled), input:not(:disabled), [tabindex="0"]');
-						if (document.activeElement === dialog && focusable.length) { event.preventDefault(); focusable[0].focus(); return; }
+						if (document.activeElement === dialog && focusable.length) { event.preventDefault(); (event.shiftKey ? focusable[focusable.length - 1] : focusable[0]).focus(); return; }
 						if (!focusable.length) { event.preventDefault(); dialog.focus(); return; }
 						var first = focusable[0];
 						var last = focusable[focusable.length - 1];
@@ -198,7 +198,13 @@
 								if (toggle) {
 									toggle.disabled = !!result.success;
 									toggle.checked = !result.success;
-									toggle.parentNode.title = result.message;
+									var item = toggle.closest('li');
+									var previousStatus = item.querySelector('.wp-quick-install-activation-status');
+									if (previousStatus) previousStatus.remove();
+									var status = document.createElement('small');
+									status.className = 'wp-quick-install-activation-status ' + (result.success ? 'is-success' : 'is-error');
+									status.textContent = result.message;
+									item.appendChild(status);
 								}
 							});
 							if (!failures.length) activate.remove();
