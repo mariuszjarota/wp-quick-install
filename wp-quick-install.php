@@ -348,10 +348,11 @@ final class WP_Quick_Install {
 		require_once ABSPATH . 'wp-admin/includes/class-plugin-upgrader.php';
 		require_once ABSPATH . 'wp-admin/includes/class-theme-upgrader.php';
 
-		$type = $this->detect_archive_type( $archive_path );
-		if ( is_wp_error( $type ) ) {
-			return array( 'name' => $name, 'message' => $type->get_error_message(), 'success' => false );
+		$inspection = $this->inspect_archive( $archive_path );
+		if ( is_wp_error( $inspection ) ) {
+			return array( 'name' => $name, 'message' => $inspection->get_error_message(), 'success' => false );
 		}
+		$type = $inspection['type'];
 
 		$capability = 'plugin' === $type ? 'upload_plugins' : 'install_themes';
 		if ( ! current_user_can( $capability ) ) {
@@ -402,7 +403,19 @@ final class WP_Quick_Install {
 			$this->sync_wp_store_mapping( $wp_store_mapping );
 		}
 
-		return array( 'name' => $name, 'type' => $type, 'message' => $message, 'success' => $success );
+		$result = array( 'name' => $name, 'type' => $type, 'message' => $message, 'success' => $success );
+		if ( $success && 'plugin' === $type && ! empty( $inspection['plugin_file'] ) ) {
+			wp_clean_plugins_cache( true );
+			$installed_plugins = get_plugins();
+			$plugin_file       = $inspection['plugin_file'];
+			if ( isset( $installed_plugins[ $plugin_file ] ) ) {
+				$plugin_data             = $installed_plugins[ $plugin_file ];
+				$result['plugin_file']   = $plugin_file;
+				$result['plugin_name']   = ! empty( $plugin_data['Name'] ) ? $plugin_data['Name'] : $plugin_file;
+			}
+		}
+
+		return $result;
 	}
 
 
@@ -432,21 +445,13 @@ final class WP_Quick_Install {
 		}
 
 		require_once ABSPATH . 'wp-admin/includes/plugin.php';
-		wp_clean_plugins_cache( true );
-		$before = get_plugins();
-		$result = $this->install_archive( $tmp, $name );
+		$result  = $this->install_archive( $tmp, $name );
 		$plugins = array();
-		if ( ! empty( $result['success'] ) && 'plugin' === ( $result['type'] ?? '' ) ) {
-			wp_clean_plugins_cache( true );
-			$after = get_plugins();
-			foreach ( $after as $plugin_file => $plugin_data ) {
-				if ( ! isset( $before[ $plugin_file ] ) ) {
-					$plugins[] = array(
-						'file' => $plugin_file,
-						'name' => ! empty( $plugin_data['Name'] ) ? $plugin_data['Name'] : $plugin_file,
-					);
-				}
-			}
+		if ( ! empty( $result['success'] ) && 'plugin' === ( $result['type'] ?? '' ) && ! empty( $result['plugin_file'] ) && isset( $result['plugin_name'] ) ) {
+			$plugins[] = array(
+				'file' => $result['plugin_file'],
+				'name' => $result['plugin_name'],
+			);
 		}
 
 		wp_send_json_success(
