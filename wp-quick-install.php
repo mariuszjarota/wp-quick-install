@@ -483,7 +483,7 @@ final class WP_Quick_Install {
 				$results[] = array( 'file' => $plugin_file, 'success' => true, 'message' => __( 'Plugin is already active.', 'wp-quick-install' ) );
 				continue;
 			}
-			$activation = activate_plugin( $plugin_file, '', false, true );
+			$activation = activate_plugin( $plugin_file, '', false, false );
 			$results[]  = array(
 				'file'    => $plugin_file,
 				'success' => ! is_wp_error( $activation ),
