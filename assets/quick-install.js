@@ -94,6 +94,7 @@
 					if (event.key === 'Escape' || event.key === 'Tab') {
 						if (event.key === 'Escape') { event.preventDefault(); return; }
 						var focusable = overlay.querySelectorAll('button:not(:disabled), input:not(:disabled), [tabindex="0"]');
+						if (document.activeElement === dialog && focusable.length) { event.preventDefault(); focusable[0].focus(); return; }
 						if (!focusable.length) { event.preventDefault(); dialog.focus(); return; }
 						var first = focusable[0];
 						var last = focusable[focusable.length - 1];
@@ -125,7 +126,7 @@
 			}
 
 			function finish(ui, plugins) {
-				ui.title.textContent = WPQuickInstall.activationTitle;
+				ui.title.textContent = plugins.length && WPQuickInstall.canActivate ? WPQuickInstall.activationTitle : WPQuickInstall.installComplete;
 				ui.dialog.querySelector('.wp-quick-install-spinner').hidden = true;
 				ui.progress.textContent = WPQuickInstall.finish;
 				ui.content.replaceChildren();
@@ -227,6 +228,7 @@
 				event.preventDefault();
 				var files = Array.prototype.slice.call(input.files);
 				submit.disabled = true;
+				form.setAttribute('aria-busy', 'true');
 				var ui = createOverlay();
 				ui.title.textContent = WPQuickInstall.installTitle;
 				var plugins = [];
@@ -261,7 +263,7 @@
 				}).catch(function (error) {
 					ui.progress.textContent = error.message || WPQuickInstall.installFailure;
 					finish(ui, plugins);
-				}).finally(function () { submit.disabled = false; });
+				}).finally(function () { submit.disabled = false; form.removeAttribute('aria-busy'); });
 			});
 		});
 	}
