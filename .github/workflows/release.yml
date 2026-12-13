@@ -151,6 +151,7 @@ jobs:
           '
       - name: Verify Polish translations load for the active locale
         run: |
+          npx --yes --package=@wordpress/env wp-env run cli wp language core install pl_PL
           npx --yes --package=@wordpress/env wp-env run cli wp eval '
             if ( ! is_readable( WP_PLUGIN_DIR . "/wp-quick-install/languages/wp-quick-install-pl_PL.mo" ) ) {
               fwrite( STDERR, "The packaged Polish MO translation file is missing.\\n" );
