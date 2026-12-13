@@ -79,17 +79,27 @@ final class WP_Quick_Install_Ajax {
 			? wp_normalize_path( wp_unslash( $upload['tmp_name'] ) )
 			: '';
 
-		if (
-			UPLOAD_ERR_OK !== $error ||
-			! $tmp ||
-			! is_uploaded_file( $tmp ) ||
-			! preg_match( '/\.zip$/i', $name )
-		) {
+		$upload_message = '';
+		if ( UPLOAD_ERR_INI_SIZE === $error || UPLOAD_ERR_FORM_SIZE === $error ) {
+			$upload_message = __( 'The uploaded file exceeds the server upload size limit.', 'wp-quick-install' );
+		} elseif ( UPLOAD_ERR_PARTIAL === $error ) {
+			$upload_message = __( 'The file was only partially uploaded. Please try again.', 'wp-quick-install' );
+		} elseif ( UPLOAD_ERR_NO_FILE === $error ) {
+			$upload_message = __( 'Please choose a valid .zip file.', 'wp-quick-install' );
+		} elseif ( UPLOAD_ERR_OK !== $error ) {
+			$upload_message = __( 'The uploaded file could not be received. Please try again.', 'wp-quick-install' );
+		} elseif ( ! $tmp || ! is_uploaded_file( $tmp ) ) {
+			$upload_message = __( 'The uploaded file could not be verified. Please try again.', 'wp-quick-install' );
+		} elseif ( ! preg_match( '/\.zip$/i', $name ) ) {
+			$upload_message = __( 'Only .zip archives are supported.', 'wp-quick-install' );
+		}
+
+		if ( $upload_message ) {
 			wp_send_json_success(
 				array(
 					'result' => array(
 						'name'    => $name,
-						'message' => __( 'Invalid ZIP archive.', 'wp-quick-install' ),
+						'message' => $upload_message,
 						'success' => false,
 					),
 				)
