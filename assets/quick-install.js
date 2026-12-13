@@ -21,6 +21,7 @@
 			done(error, response);
 		}
 		xhr.open('POST', url, true);
+		xhr.timeout = 300000;
 		xhr.onload = function () {
 			var response = null;
 			try { response = xhr.responseText ? JSON.parse(xhr.responseText) : xhr.response; } catch (error) { response = null; }
@@ -35,6 +36,7 @@
 		};
 		xhr.onerror = function () { finish(new Error(text('networkError', 'A network error interrupted the request.'))); };
 		xhr.onabort = function () { finish(new Error(text('networkError', 'The request was interrupted.'))); };
+		xhr.ontimeout = function () { finish(new Error(text('timeoutError', 'The request timed out. Check the plugin list before retrying.'))); };
 		if (xhr.upload && onUploadProgress) {
 			xhr.upload.onprogress = function (event) {
 				if (event.lengthComputable) onUploadProgress(Math.round((event.loaded / event.total) * 100));
@@ -356,9 +358,22 @@
 				updateOverall(percent);
 			}, function (error, response) {
 				var result = response && response.result ? response.result : null;
-				if (error || !result || !result.success) {
-					var message = error ? error.message : (result && result.message ? result.message : text('requestFailed', 'The server could not complete the request.'));
+				if (error || !result) {
+					var message = error ? error.message : text('requestFailed', 'The server could not complete the request.');
 					setRowStatus(row, message, 'error');
+					currentIndex += 1;
+					while (currentIndex < files.length) {
+						var skippedItem = element('li', 'wpqi-file-item is-error');
+						skippedItem.appendChild(element('span', 'wpqi-file-name', files[currentIndex].name));
+						skippedItem.appendChild(element('span', 'wpqi-file-status', text('notAttempted', 'Not attempted because the previous request did not complete.')));
+						list.appendChild(skippedItem);
+						currentIndex += 1;
+					}
+					finishInstallPhase();
+					return;
+				}
+				if (!result.success) {
+					setRowStatus(row, result.message || text('requestFailed', 'The server could not complete the request.'), 'error');
 				} else {
 					var label = result.type === 'theme' ? text('themeInstalled', 'Theme installed') : text('pluginInstalled', 'Plugin installed');
 					setRowStatus(row, result.message || label, 'success');
