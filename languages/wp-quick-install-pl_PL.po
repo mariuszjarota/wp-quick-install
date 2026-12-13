@@ -138,3 +138,15 @@ msgstr "Instalacja została zakończona, ale Twoje konto nie ma uprawnień do ak
 
 msgid "Installation complete"
 msgstr "Instalacja zakończona"
+
+msgid "The ZIP archive contains a PHP file with invalid syntax."
+msgstr "Archiwum ZIP zawiera plik PHP z nieprawidłową składnią."
+
+msgid "The ZIP archive must contain exactly one top-level directory."
+msgstr "Archiwum ZIP musi zawierać dokładnie jeden katalog główny."
+
+msgid "The ZIP package root is incompatible with WP-Store."
+msgstr "Katalog główny pakietu ZIP jest niezgodny z WP-Store."
+
+msgid "The ZIP package type does not match the detected resource type."
+msgstr "Typ pakietu ZIP nie jest zgodny z wykrytym typem zasobu."
