@@ -299,3 +299,12 @@ body.wp-quick-install-is-blocked {
 @media (prefers-reduced-motion: reduce) {
 	.wp-quick-install-spinner { animation-duration: 2s; }
 }
+
+.wp-quick-install-activation-status {
+	display: block;
+	margin: 6px 0 0 28px;
+	font-size: 12px;
+	line-height: 1.45;
+}
+.wp-quick-install-activation-status.is-success { color: #008a20; }
+.wp-quick-install-activation-status.is-error { color: #b32d2e; }
