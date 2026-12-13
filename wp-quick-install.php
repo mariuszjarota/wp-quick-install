@@ -496,6 +496,7 @@ final class WP_Quick_Install {
 			'installing' => __( 'Installing…', 'wp-quick-install' ),
 			'uploadPercent' => __( 'Uploading: {percent}%', 'wp-quick-install' ),
 			'installFinished' => __( 'Installation phase completed.', 'wp-quick-install' ),
+			'batchInterrupted' => __( 'Installation stopped after a request error. Some files were not attempted.', 'wp-quick-install' ),
 			'installCompleteTitle' => __( 'Installation complete', 'wp-quick-install' ),
 			'activationDescription' => __( 'Review the installed plugins and choose which ones to activate.', 'wp-quick-install' ),
 			'activationUnavailable' => __( 'Plugins were installed, but your account cannot activate plugins.', 'wp-quick-install' ),
