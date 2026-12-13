@@ -173,3 +173,9 @@ msgstr ""
 
 msgid "No plugins were installed in this batch."
 msgstr ""
+
+msgid "The request timed out. Check the plugin list before retrying."
+msgstr ""
+
+msgid "Not attempted because the previous request did not complete."
+msgstr ""
