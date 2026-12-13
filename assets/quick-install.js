@@ -14,21 +14,27 @@
 
 	function request(url, data, onUploadProgress, done) {
 		var xhr = new XMLHttpRequest();
+		var completed = false;
+		function finish(error, response) {
+			if (completed) return;
+			completed = true;
+			done(error, response);
+		}
 		xhr.open('POST', url, true);
 		xhr.onload = function () {
 			var response = null;
 			try { response = xhr.responseText ? JSON.parse(xhr.responseText) : xhr.response; } catch (error) { response = null; }
 			if (xhr.status >= 200 && xhr.status < 300 && response && response.success) {
-				done(null, response.data || {});
+				finish(null, response.data || {});
 				return;
 			}
 			var message = response && response.data && response.data.message
 				? response.data.message
 				: text('requestFailed', 'The server could not complete the request.');
-			done(new Error(message));
+			finish(new Error(message));
 		};
-		xhr.onerror = function () { done(new Error(text('networkError', 'A network error interrupted the request.'))); };
-		xhr.onabort = function () { done(new Error(text('networkError', 'The request was interrupted.'))); };
+		xhr.onerror = function () { finish(new Error(text('networkError', 'A network error interrupted the request.'))); };
+		xhr.onabort = function () { finish(new Error(text('networkError', 'The request was interrupted.'))); };
 		if (xhr.upload && onUploadProgress) {
 			xhr.upload.onprogress = function (event) {
 				if (event.lengthComputable) onUploadProgress(Math.round((event.loaded / event.total) * 100));
