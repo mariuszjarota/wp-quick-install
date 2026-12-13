@@ -498,6 +498,8 @@ final class WP_Quick_Install {
 			'installFinished' => __( 'Installation phase completed.', 'wp-quick-install' ),
 			'installCompleteTitle' => __( 'Installation complete', 'wp-quick-install' ),
 			'activationDescription' => __( 'Review the installed plugins and choose which ones to activate.', 'wp-quick-install' ),
+			'activationUnavailable' => __( 'Plugins were installed, but your account cannot activate plugins.', 'wp-quick-install' ),
+			'noPluginsToActivate' => __( 'No plugins were installed in this batch.', 'wp-quick-install' ),
 			'activateAll' => __( 'Activate all installed plugins', 'wp-quick-install' ),
 			'activationHint' => __( 'Choose which newly installed plugins to activate.', 'wp-quick-install' ),
 			'activateSelected' => __( 'Activate selected', 'wp-quick-install' ),
