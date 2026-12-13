@@ -95,13 +95,32 @@ final class WP_Quick_Install_Ajax {
 		$requested = isset( $_POST['plugin_files'] ) && is_array( $_POST['plugin_files'] )
 			? wp_unslash( $_POST['plugin_files'] )
 			: array();
+		$results   = $this->activate_selected_plugins( $requested );
+
+		if ( is_wp_error( $results ) ) {
+			wp_send_json_error( array( 'message' => $results->get_error_message() ), 400 );
+		}
+
+		wp_send_json_success( array( 'results' => $results ) );
+	}
+
+	/**
+	 * Validate and activate an explicit list of installed plugin files.
+	 *
+	 * Kept separate from the JSON endpoint so the activation rules can be
+	 * exercised directly by the WordPress integration suite.
+	 *
+	 * @param array $requested Requested plugin file paths.
+	 * @return array|WP_Error Per-plugin results or a validation error.
+	 */
+	public function activate_selected_plugins( $requested ) {
+		if ( ! is_array( $requested ) ) {
+			return new WP_Error( 'invalid_plugin_selection', __( 'Select at least one installed plugin to activate.', 'wp-quick-install' ) );
+		}
 
 		$requested = array_values( array_unique( array_filter( array_map( 'sanitize_text_field', array_filter( $requested, 'is_string' ) ) ) ) );
 		if ( empty( $requested ) || count( $requested ) > 100 ) {
-			wp_send_json_error(
-				array( 'message' => __( 'Select at least one installed plugin to activate.', 'wp-quick-install' ) ),
-				400
-			);
+			return new WP_Error( 'invalid_plugin_selection', __( 'Select at least one installed plugin to activate.', 'wp-quick-install' ) );
 		}
 
 		require_once ABSPATH . 'wp-admin/includes/plugin.php';
@@ -110,13 +129,20 @@ final class WP_Quick_Install_Ajax {
 		$results   = array();
 
 		foreach ( $requested as $plugin_file ) {
-			if ( ! isset( $installed[ $plugin_file ] ) || is_plugin_active( $plugin_file ) || ( is_multisite() && is_plugin_active_for_network( $plugin_file ) ) ) {
+			if ( ! isset( $installed[ $plugin_file ] ) ) {
 				$results[] = array(
 					'plugin_file' => $plugin_file,
-					'success'     => isset( $installed[ $plugin_file ] ),
-					'message'     => isset( $installed[ $plugin_file ] )
-						? __( 'Plugin is already active.', 'wp-quick-install' )
-						: __( 'The selected plugin is no longer installed.', 'wp-quick-install' ),
+					'success'     => false,
+					'message'     => __( 'The selected plugin is no longer installed.', 'wp-quick-install' ),
+				);
+				continue;
+			}
+
+			if ( is_plugin_active( $plugin_file ) || ( is_multisite() && is_plugin_active_for_network( $plugin_file ) ) ) {
+				$results[] = array(
+					'plugin_file' => $plugin_file,
+					'success'     => true,
+					'message'     => __( 'Plugin is already active.', 'wp-quick-install' ),
 				);
 				continue;
 			}
@@ -131,6 +157,6 @@ final class WP_Quick_Install_Ajax {
 			);
 		}
 
-		wp_send_json_success( array( 'results' => $results ) );
+		return $results;
 	}
 }
