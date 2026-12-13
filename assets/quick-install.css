@@ -340,3 +340,11 @@
 		transition: none;
 	}
 }
+
+.wpqi-master input[type="checkbox"]:indeterminate {
+	border-color: #2271b1;
+	background: #2271b1;
+}
+.wpqi-master input[type="checkbox"]:indeterminate::before {
+	transform: translateX(8px);
+}
