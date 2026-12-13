@@ -346,7 +346,11 @@ final class WP_Quick_Install {
 		require_once ABSPATH . 'wp-admin/includes/class-plugin-upgrader.php';
 		require_once ABSPATH . 'wp-admin/includes/class-theme-upgrader.php';
 
-		$type = $this->detect_archive_type( $archive_path );
+		$inspection = $this->inspect_archive( $archive_path );
+		if ( is_wp_error( $inspection ) ) {
+			return array( 'name' => $name, 'message' => $inspection->get_error_message(), 'success' => false );
+		}
+		$type = $inspection['type'];
 		if ( is_wp_error( $type ) ) {
 			return array( 'name' => $name, 'message' => $type->get_error_message(), 'success' => false );
 		}
@@ -400,7 +404,7 @@ final class WP_Quick_Install {
 			$this->sync_wp_store_mapping( $wp_store_mapping );
 		}
 
-		return array( 'name' => $name, 'type' => $type, 'message' => $message, 'success' => $success );
+		return array( 'name' => $name, 'type' => $type, 'message' => $message, 'success' => $success, 'plugin_file' => ( $success && 'plugin' === $type ) ? $inspection['plugin_file'] : '' );
 	}
 
 	public function handle_batch_install() {
@@ -467,8 +471,35 @@ final class WP_Quick_Install {
 			'installPlugin' => __( 'Install plugin', 'wp-quick-install' ), 'installTheme' => __( 'Install theme', 'wp-quick-install' ),
 			'choose' => __( 'Choose a ZIP file', 'wp-quick-install' ), 'installMany' => __( 'Install selected files', 'wp-quick-install' ),
 			'selectedMany' => __( 'ZIP archives selected:', 'wp-quick-install' ),
+			'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+			'ajaxNonce' => wp_create_nonce( 'wp_quick_install_ajax' ),
+			'progressTitle' => __( 'Installing packages', 'wp-quick-install' ),
+			'progressDescription' => __( 'Keep this window open while your files are installed.', 'wp-quick-install' ),
+			'progressLabel' => __( 'Installation progress', 'wp-quick-install' ),
+			'preparing' => __( 'Preparing installation…', 'wp-quick-install' ),
+			'progressCount' => __( 'Package {current} of {total}', 'wp-quick-install' ),
+			'waiting' => __( 'Waiting', 'wp-quick-install' ),
+			'uploading' => __( 'Uploading…', 'wp-quick-install' ),
+			'uploadPercent' => __( 'Uploading: {percent}%', 'wp-quick-install' ),
+			'installFinished' => __( 'Installation phase completed.', 'wp-quick-install' ),
+			'installCompleteTitle' => __( 'Installation complete', 'wp-quick-install' ),
+			'activationDescription' => __( 'Review the installed plugins and choose which ones to activate.', 'wp-quick-install' ),
+			'activateAll' => __( 'Activate all installed plugins', 'wp-quick-install' ),
+			'activationHint' => __( 'Choose which newly installed plugins to activate.', 'wp-quick-install' ),
+			'activateSelected' => __( 'Activate selected', 'wp-quick-install' ),
+			'finish' => __( 'Finish', 'wp-quick-install' ),
+			'activating' => __( 'Activating selected plugins…', 'wp-quick-install' ),
+			'activationFinished' => __( 'Activation step completed. Review any errors and retry if needed.', 'wp-quick-install' ),
+			'pluginInstalled' => __( 'Plugin installed', 'wp-quick-install' ),
+			'themeInstalled' => __( 'Theme installed', 'wp-quick-install' ),
+			'activated' => __( 'Activated', 'wp-quick-install' ),
+			'activationFailed' => __( 'Activation failed', 'wp-quick-install' ),
+			'requestFailed' => __( 'The server could not complete the request.', 'wp-quick-install' ),
+			'networkError' => __( 'A network error interrupted the request.', 'wp-quick-install' ),
 		) );
 	}
 }
 
-new WP_Quick_Install();
+$wp_quick_install = new WP_Quick_Install();
+require_once __DIR__ . '/includes/class-wp-quick-install-ajax.php';
+new WP_Quick_Install_Ajax( $wp_quick_install );
