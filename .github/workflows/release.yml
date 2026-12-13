@@ -345,6 +345,9 @@ jobs:
             if ( is_wp_error( $activation ) ) { fwrite( STDERR, $activation->get_error_message() . "\\n" ); exit( 1 ); }
             $second = $quick_install->install_archive( "/tmp/compat-plugin-v2.zip", "compat-plugin-v2.zip" );
             if ( empty( $second["success"] ) ) { fwrite( STDERR, "Managed plugin ZIP update failed: " . $second["message"] . "\\n" ); exit( 1 ); }
+            if ( "compat-plugin/compat-plugin.php" !== ( $second["plugin_file"] ?? "" ) || "WP Quick Install Compatibility Fixture" !== ( $second["plugin_name"] ?? "" ) ) {
+              fwrite( STDERR, "Quick Install did not return the inspected main plugin file and installed plugin name after updating an existing plugin ZIP.\\n" ); exit( 1 );
+            }
             $plugin_data = get_plugin_data( WP_PLUGIN_DIR . "/compat-plugin/compat-plugin.php" );
             $saved_plugin = WP_Store_Manifest::by_file( "compat-plugin/compat-plugin.php" );
             if ( "2.0.0" !== $plugin_data["Version"] || ! is_plugin_active( "compat-plugin/compat-plugin.php" ) || ! is_array( $saved_plugin ) || "mariuszjarota/wp-store" !== $saved_plugin["repo_full_name"] || "2.0.0" !== $saved_plugin["version"] ) {
