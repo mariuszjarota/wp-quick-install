@@ -485,6 +485,7 @@ final class WP_Quick_Install {
 			'progressCount' => __( 'Package {current} of {total}', 'wp-quick-install' ),
 			'waiting' => __( 'Waiting', 'wp-quick-install' ),
 			'uploading' => __( 'Uploading…', 'wp-quick-install' ),
+			'installing' => __( 'Installing…', 'wp-quick-install' ),
 			'uploadPercent' => __( 'Uploading: {percent}%', 'wp-quick-install' ),
 			'installFinished' => __( 'Installation phase completed.', 'wp-quick-install' ),
 			'installCompleteTitle' => __( 'Installation complete', 'wp-quick-install' ),
