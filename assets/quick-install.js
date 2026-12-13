@@ -129,9 +129,9 @@
 				ui.dialog.querySelector('.wp-quick-install-spinner').hidden = true;
 				ui.progress.textContent = WPQuickInstall.finish;
 				ui.content.replaceChildren();
-				if (!plugins.length) {
+				if (!plugins.length || !WPQuickInstall.canActivate) {
 					var empty = document.createElement('p');
-					empty.textContent = WPQuickInstall.noPlugins;
+					empty.textContent = plugins.length && !WPQuickInstall.canActivate ? WPQuickInstall.activationUnavailable : WPQuickInstall.noPlugins;
 					ui.content.appendChild(empty);
 				} else {
 					var masterLabel = document.createElement('label');
@@ -162,13 +162,15 @@
 					ui.content.appendChild(list);
 					var toggles = Array.prototype.slice.call(list.querySelectorAll('.wp-quick-install-plugin-toggle'));
 					function syncMaster() {
-						var checked = toggles.filter(function (toggle) { return toggle.checked; }).length;
-						master.checked = checked === toggles.length;
-						master.indeterminate = checked > 0 && checked < toggles.length;
+						var available = toggles.filter(function (toggle) { return !toggle.disabled; });
+						var checked = available.filter(function (toggle) { return toggle.checked; }).length;
+						master.checked = available.length > 0 && checked === available.length;
+						master.indeterminate = checked > 0 && checked < available.length;
+						master.disabled = available.length === 0;
 					}
 					toggles.forEach(function (toggle) { toggle.addEventListener('change', syncMaster); });
 					master.addEventListener('change', function () {
-						toggles.forEach(function (toggle) { toggle.checked = master.checked; });
+						toggles.forEach(function (toggle) { if (!toggle.disabled) toggle.checked = master.checked; });
 						master.indeterminate = false;
 					});
 					var activate = document.createElement('button');
@@ -176,7 +178,7 @@
 					activate.className = 'button button-primary wp-quick-install-activate';
 					activate.textContent = WPQuickInstall.activateSelected;
 					activate.addEventListener('click', function () {
-						var selected = toggles.filter(function (toggle) { return toggle.checked; }).map(function (toggle) { return toggle.value; });
+						var selected = toggles.filter(function (toggle) { return toggle.checked && !toggle.disabled; }).map(function (toggle) { return toggle.value; });
 						if (!selected.length) {
 							ui.progress.textContent = WPQuickInstall.activationFailure;
 							return;
