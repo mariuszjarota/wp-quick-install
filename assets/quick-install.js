@@ -134,10 +134,8 @@
 		var wpWrap = document.getElementById('wpwrap');
 		var previousInert = wpWrap ? wpWrap.inert : false;
 		var previousOverflow = document.body.style.overflow;
-		var results = [];
 		var pluginRows = [];
 		var currentIndex = 0;
-		var currentPercent = 0;
 		var busy = true;
 
 		var overlay = element('div', 'wpqi-overlay');
@@ -197,7 +195,7 @@
 		panel.focus();
 
 		function updateOverall(percent) {
-			progress.value = Math.min(files.length, currentIndex + (percent / 100));
+			progress.value = Math.min(files.length, currentIndex + ((percent / 100) * 0.9));
 			progressText.textContent = text('progressCount', 'Package {current} of {total}')
 				.replace('{current}', String(Math.min(files.length, currentIndex + 1)))
 				.replace('{total}', String(files.length));
@@ -219,6 +217,7 @@
 		function syncMaster() {
 			var selected = pluginRows.filter(function (row) { return row.checkbox.checked && !row.checkbox.disabled; }).length;
 			var available = pluginRows.filter(function (row) { return !row.checkbox.disabled; }).length;
+			master.disabled = busy || available === 0;
 			master.checked = available > 0 && selected === available;
 			master.indeterminate = selected > 0 && selected < available;
 			activateButton.disabled = selected === 0 || busy;
@@ -313,6 +312,7 @@
 		});
 
 		function finishInstallPhase() {
+			buildActivationControls();
 			busy = false;
 			spinner.hidden = true;
 			progress.value = files.length;
@@ -341,7 +341,6 @@
 			list.appendChild(item);
 			var row = { item: item, status: status };
 			setRowStatus(row, text('uploading', 'Uploading…'), 'running');
-			currentPercent = 0;
 			updateOverall(0);
 
 			var data = new FormData();
@@ -350,7 +349,6 @@
 			data.append('archive', file, file.name);
 
 			request(WPQuickInstall.ajaxUrl, data, function (percent) {
-				currentPercent = percent;
 				setRowStatus(row, percent >= 100 ? text('installing', 'Installing…') : text('uploadPercent', 'Uploading: {percent}%').replace('{percent}', String(percent)), 'running');
 				updateOverall(percent);
 			}, function (error, response) {
@@ -358,11 +356,9 @@
 				if (error || !result || !result.success) {
 					var message = error ? error.message : (result && result.message ? result.message : text('requestFailed', 'The server could not complete the request.'));
 					setRowStatus(row, message, 'error');
-					results.push({ success: false, name: file.name, message: message });
 				} else {
 					var label = result.type === 'theme' ? text('themeInstalled', 'Theme installed') : text('pluginInstalled', 'Plugin installed');
 					setRowStatus(row, result.message || label, 'success');
-					results.push(result);
 					if (result.type === 'plugin' && result.plugin_file && WPQuickInstall.canActivate) {
 						pluginRows.push({ pluginFile: result.plugin_file, name: result.plugin_name || file.name, item: item, status: status, checkbox: null });
 					}
@@ -391,11 +387,6 @@
 			syncMaster();
 		}
 
-		var originalFinish = finishInstallPhase;
-		finishInstallPhase = function () {
-			buildActivationControls();
-			originalFinish();
-		};
 
 		installNext();
 	}
