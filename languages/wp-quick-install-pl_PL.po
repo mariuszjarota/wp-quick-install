@@ -180,3 +180,19 @@ msgstr "Upłynął limit czasu żądania. Sprawdź listę wtyczek przed ponowien
 
 msgid "Not attempted because the previous request did not complete."
 msgstr "Nie rozpoczęto instalacji, ponieważ poprzednie żądanie nie zostało zakończone."
+
+msgid "The uploaded file exceeds the server upload size limit."
+msgstr "Przesłany plik przekracza limit rozmiaru ustawiony na serwerze."
+
+msgid "The file was only partially uploaded. Please try again."
+msgstr "Plik został przesłany tylko częściowo. Spróbuj ponownie."
+
+msgid "The uploaded file could not be received. Please try again."
+msgstr "Nie udało się odebrać przesłanego pliku. Spróbuj ponownie."
+
+msgid "The uploaded file could not be verified. Please try again."
+msgstr "Nie udało się zweryfikować przesłanego pliku. Spróbuj ponownie."
+
+msgid "Only .zip archives are supported."
+msgstr "Obsługiwane są wyłącznie archiwa .zip."
+
