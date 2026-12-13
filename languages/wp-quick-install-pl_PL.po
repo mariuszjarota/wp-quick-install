@@ -174,3 +174,9 @@ msgstr "Wtyczki zostały zainstalowane, ale Twoje konto nie ma uprawnień do ich
 
 msgid "No plugins were installed in this batch."
 msgstr "W tej partii nie zainstalowano żadnych wtyczek."
+
+msgid "The request timed out. Check the plugin list before retrying."
+msgstr "Upłynął limit czasu żądania. Sprawdź listę wtyczek przed ponowieniem próby."
+
+msgid "Not attempted because the previous request did not complete."
+msgstr "Nie rozpoczęto instalacji, ponieważ poprzednie żądanie nie zostało zakończone."
