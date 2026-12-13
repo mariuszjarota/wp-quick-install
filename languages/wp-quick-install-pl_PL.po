@@ -166,3 +166,5 @@ msgstr "Wybrana wtyczka nie jest już zainstalowana."
 msgid "Plugin activated successfully."
 msgstr "Wtyczka została pomyślnie aktywowana."
 
+msgid "Installing…"
+msgstr "Instalowanie…"
