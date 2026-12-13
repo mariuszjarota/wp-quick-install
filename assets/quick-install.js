@@ -139,6 +139,8 @@
 		var pluginRows = [];
 		var installedPluginCount = 0;
 		var currentIndex = 0;
+		var interrupted = false;
+		var interruptedAfter = 0;
 		var busy = true;
 
 		var overlay = element('div', 'wpqi-overlay');
@@ -330,8 +332,10 @@
 			buildActivationControls();
 			busy = false;
 			spinner.hidden = true;
-			progress.value = files.length;
-			progressText.textContent = text('installFinished', 'Installation phase completed.');
+			progress.value = interrupted ? interruptedAfter : files.length;
+			progressText.textContent = interrupted
+				? text('batchInterrupted', 'Installation stopped after a request error. Some files were not attempted.')
+				: text('installFinished', 'Installation phase completed.');
 			heading.textContent = text('installCompleteTitle', 'Installation complete');
 			description.textContent = installedPluginCount > 0 && !WPQuickInstall.canActivate
 				? text('activationUnavailable', 'Plugins were installed, but your account cannot activate plugins.')
@@ -367,6 +371,8 @@
 				if (error || !result) {
 					var message = error ? error.message : text('requestFailed', 'The server could not complete the request.');
 					setRowStatus(row, message, 'error');
+					interrupted = true;
+					interruptedAfter = currentIndex + 1;
 					currentIndex += 1;
 					while (currentIndex < files.length) {
 						setRowStatus(fileRows[currentIndex], text('notAttempted', 'Not attempted because the previous request did not complete.'), 'error');
