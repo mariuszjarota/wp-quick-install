@@ -77,3 +77,60 @@ msgstr ""
 
 msgid "Security check failed."
 msgstr ""
+
+msgid "Installing files"
+msgstr ""
+
+msgid "Installing"
+msgstr ""
+
+msgid "Installed successfully"
+msgstr ""
+
+msgid "Installation failed"
+msgstr ""
+
+msgid "Choose plugins to activate"
+msgstr ""
+
+msgid "Activate all plugins"
+msgstr ""
+
+msgid "Activate selected"
+msgstr ""
+
+msgid "Finish"
+msgstr ""
+
+msgid "Please wait…"
+msgstr ""
+
+msgid "Installation is complete. There are no newly installed plugins to activate."
+msgstr ""
+
+msgid "Some plugins could not be activated. Review the results below."
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "You are not allowed to install plugins or themes on this site."
+msgstr ""
+
+msgid "You are not allowed to activate plugins on this site."
+msgstr ""
+
+msgid "The selected plugin list is invalid."
+msgstr ""
+
+msgid "The selected plugin is no longer available."
+msgstr ""
+
+msgid "Plugin is already active."
+msgstr ""
+
+msgid "Plugin activated successfully."
+msgstr ""
+
+msgid "Installation is complete, but your account cannot activate plugins."
+msgstr ""
