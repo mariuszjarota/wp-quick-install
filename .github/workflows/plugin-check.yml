@@ -44,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p plugin-check-build/wp-quick-install
-          cp -R wp-quick-install.php assets languages readme.txt LICENSE plugin-check-build/wp-quick-install/
+          cp -R wp-quick-install.php assets includes languages readme.txt LICENSE plugin-check-build/wp-quick-install/
 
       - name: Run official WordPress Plugin Check
         uses: wordpress/plugin-check-action@v1.1.9
