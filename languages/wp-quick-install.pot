@@ -134,3 +134,6 @@ msgstr ""
 
 msgid "Installation is complete, but your account cannot activate plugins."
 msgstr ""
+
+msgid "Installation complete"
+msgstr ""
