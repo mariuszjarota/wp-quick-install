@@ -110,7 +110,7 @@ final class WP_Quick_Install_Ajax {
 		$results   = array();
 
 		foreach ( $requested as $plugin_file ) {
-			if ( ! isset( $installed[ $plugin_file ] ) || is_plugin_active( $plugin_file ) ) {
+			if ( ! isset( $installed[ $plugin_file ] ) || is_plugin_active( $plugin_file ) || ( is_multisite() && is_plugin_active_for_network( $plugin_file ) ) ) {
 				$results[] = array(
 					'plugin_file' => $plugin_file,
 					'success'     => isset( $installed[ $plugin_file ] ),
