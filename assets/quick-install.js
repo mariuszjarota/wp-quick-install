@@ -161,6 +161,15 @@
 		var progressText = element('p', 'wpqi-progress-text', text('preparing', 'Preparing installation…'));
 		progressText.setAttribute('aria-live', 'polite');
 		var list = element('ol', 'wpqi-file-list');
+		var fileRows = files.map(function (file) {
+			var item = element('li', 'wpqi-file-item is-pending');
+			var name = element('span', 'wpqi-file-name', file.name);
+			var status = element('span', 'wpqi-file-status', text('waiting', 'Waiting'));
+			item.appendChild(name);
+			item.appendChild(status);
+			list.appendChild(item);
+			return { item: item, status: status };
+		});
 		var footer = element('div', 'wpqi-footer');
 		var masterWrap = element('label', 'wpqi-master');
 		var master = element('input');
@@ -338,13 +347,7 @@
 				return;
 			}
 			var file = files[currentIndex];
-			var item = element('li', 'wpqi-file-item is-pending');
-			var name = element('span', 'wpqi-file-name', file.name);
-			var status = element('span', 'wpqi-file-status', text('waiting', 'Waiting'));
-			item.appendChild(name);
-			item.appendChild(status);
-			list.appendChild(item);
-			var row = { item: item, status: status };
+			var row = fileRows[currentIndex];
 			setRowStatus(row, text('uploading', 'Uploading…'), 'running');
 			updateOverall(0);
 
@@ -363,10 +366,7 @@
 					setRowStatus(row, message, 'error');
 					currentIndex += 1;
 					while (currentIndex < files.length) {
-						var skippedItem = element('li', 'wpqi-file-item is-error');
-						skippedItem.appendChild(element('span', 'wpqi-file-name', files[currentIndex].name));
-						skippedItem.appendChild(element('span', 'wpqi-file-status', text('notAttempted', 'Not attempted because the previous request did not complete.')));
-						list.appendChild(skippedItem);
+						setRowStatus(fileRows[currentIndex], text('notAttempted', 'Not attempted because the previous request did not complete.'), 'error');
 						currentIndex += 1;
 					}
 					finishInstallPhase();
