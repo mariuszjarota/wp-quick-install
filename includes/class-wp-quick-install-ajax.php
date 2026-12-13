@@ -96,7 +96,7 @@ final class WP_Quick_Install_Ajax {
 			? wp_unslash( $_POST['plugin_files'] )
 			: array();
 
-		$requested = array_values( array_unique( array_filter( array_map( 'sanitize_text_field', $requested ) ) ) );
+		$requested = array_values( array_unique( array_filter( array_map( 'sanitize_text_field', array_filter( $requested, 'is_string' ) ) ) ) );
 		if ( empty( $requested ) || count( $requested ) > 100 ) {
 			wp_send_json_error(
 				array( 'message' => __( 'Select at least one installed plugin to activate.', 'wp-quick-install' ) ),
