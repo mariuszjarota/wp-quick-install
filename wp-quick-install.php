@@ -351,9 +351,6 @@ final class WP_Quick_Install {
 			return array( 'name' => $name, 'message' => $inspection->get_error_message(), 'success' => false );
 		}
 		$type = $inspection['type'];
-		if ( is_wp_error( $type ) ) {
-			return array( 'name' => $name, 'message' => $type->get_error_message(), 'success' => false );
-		}
 
 		$capability = 'plugin' === $type ? 'upload_plugins' : 'install_themes';
 		if ( ! current_user_can( $capability ) ) {
