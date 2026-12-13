@@ -135,6 +135,7 @@
 		var previousInert = wpWrap ? wpWrap.inert : false;
 		var previousOverflow = document.body.style.overflow;
 		var pluginRows = [];
+		var installedPluginCount = 0;
 		var currentIndex = 0;
 		var busy = true;
 
@@ -318,7 +319,9 @@
 			progress.value = files.length;
 			progressText.textContent = text('installFinished', 'Installation phase completed.');
 			heading.textContent = text('installCompleteTitle', 'Installation complete');
-			description.textContent = text('activationDescription', 'Review the installed plugins and choose which ones to activate.');
+			description.textContent = installedPluginCount > 0 && !WPQuickInstall.canActivate
+				? text('activationUnavailable', 'Plugins were installed, but your account cannot activate plugins.')
+				: (installedPluginCount === 0 ? text('noPluginsToActivate', 'No plugins were installed in this batch.') : text('activationDescription', 'Review the installed plugins and choose which ones to activate.'));
 			masterWrap.hidden = pluginRows.length === 0;
 			activationHint.hidden = pluginRows.length === 0;
 			activateButton.hidden = pluginRows.length === 0;
@@ -359,6 +362,7 @@
 				} else {
 					var label = result.type === 'theme' ? text('themeInstalled', 'Theme installed') : text('pluginInstalled', 'Plugin installed');
 					setRowStatus(row, result.message || label, 'success');
+					if (result.type === 'plugin') installedPluginCount += 1;
 					if (result.type === 'plugin' && result.plugin_file && WPQuickInstall.canActivate) {
 						pluginRows.push({ pluginFile: result.plugin_file, name: result.plugin_name || file.name, item: item, status: status, checkbox: null });
 					}
