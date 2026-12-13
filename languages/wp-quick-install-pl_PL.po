@@ -168,3 +168,9 @@ msgstr "Wtyczka została pomyślnie aktywowana."
 
 msgid "Installing…"
 msgstr "Instalowanie…"
+
+msgid "Plugins were installed, but your account cannot activate plugins."
+msgstr "Wtyczki zostały zainstalowane, ale Twoje konto nie ma uprawnień do ich aktywacji."
+
+msgid "No plugins were installed in this batch."
+msgstr "W tej partii nie zainstalowano żadnych wtyczek."
