@@ -215,6 +215,9 @@
 
 		function setRowStatus(row, status, state) {
 			row.className = 'wpqi-file-item is-' + state;
+			row.status.setAttribute('role', 'status');
+			row.status.setAttribute('aria-live', 'polite');
+			row.status.setAttribute('aria-atomic', 'true');
 			row.status.textContent = status;
 		}
 
