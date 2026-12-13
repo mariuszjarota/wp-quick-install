@@ -167,3 +167,9 @@ msgstr ""
 
 msgid "Installing…"
 msgstr ""
+
+msgid "Plugins were installed, but your account cannot activate plugins."
+msgstr ""
+
+msgid "No plugins were installed in this batch."
+msgstr ""
