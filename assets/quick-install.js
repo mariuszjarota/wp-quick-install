@@ -382,7 +382,10 @@
 					setRowStatus(row, result.message || label, 'success');
 					if (result.type === 'plugin') installedPluginCount += 1;
 					if (result.type === 'plugin' && result.plugin_file && WPQuickInstall.canActivate) {
-						pluginRows.push({ pluginFile: result.plugin_file, name: result.plugin_name || file.name, item: item, status: status, checkbox: null });
+						var alreadyListed = pluginRows.some(function (pluginRow) { return pluginRow.pluginFile === result.plugin_file; });
+						if (!alreadyListed) {
+							pluginRows.push({ pluginFile: result.plugin_file, name: result.plugin_name || file.name, item: item, status: status, checkbox: null });
+						}
 					}
 				}
 				currentIndex += 1;
