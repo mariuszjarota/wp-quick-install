@@ -78,3 +78,60 @@ msgstr "Pomyślnie zainstalowano: %1$d z %2$d."
 
 msgid "Security check failed."
 msgstr "Kontrola bezpieczeństwa nie powiodła się."
+
+msgid "Installing files"
+msgstr "Instalowanie plików"
+
+msgid "Installing"
+msgstr "Instalowanie"
+
+msgid "Installed successfully"
+msgstr "Zainstalowano pomyślnie"
+
+msgid "Installation failed"
+msgstr "Instalacja nie powiodła się"
+
+msgid "Choose plugins to activate"
+msgstr "Wybierz wtyczki do aktywacji"
+
+msgid "Activate all plugins"
+msgstr "Aktywuj wszystkie wtyczki"
+
+msgid "Activate selected"
+msgstr "Aktywuj wybrane"
+
+msgid "Finish"
+msgstr "Zakończ"
+
+msgid "Please wait…"
+msgstr "Proszę czekać…"
+
+msgid "Installation is complete. There are no newly installed plugins to activate."
+msgstr "Instalacja została zakończona. Nie ma nowych wtyczek do aktywacji."
+
+msgid "Some plugins could not be activated. Review the results below."
+msgstr "Niektórych wtyczek nie udało się aktywować. Sprawdź wyniki poniżej."
+
+msgid "Close"
+msgstr "Zamknij"
+
+msgid "You are not allowed to install plugins or themes on this site."
+msgstr "Nie masz uprawnień do instalowania wtyczek ani motywów w tej witrynie."
+
+msgid "You are not allowed to activate plugins on this site."
+msgstr "Nie masz uprawnień do aktywowania wtyczek w tej witrynie."
+
+msgid "The selected plugin list is invalid."
+msgstr "Lista wybranych wtyczek jest nieprawidłowa."
+
+msgid "The selected plugin is no longer available."
+msgstr "Wybrana wtyczka nie jest już dostępna."
+
+msgid "Plugin is already active."
+msgstr "Wtyczka jest już aktywna."
+
+msgid "Plugin activated successfully."
+msgstr "Wtyczka została aktywowana."
+
+msgid "Installation is complete, but your account cannot activate plugins."
+msgstr "Instalacja została zakończona, ale Twoje konto nie ma uprawnień do aktywowania wtyczek."
