@@ -433,6 +433,7 @@ final class WP_Quick_Install {
 		$result = $this->install_archive( $tmp, $name );
 		$plugins = array();
 		if ( ! empty( $result['success'] ) && 'plugin' === ( $result['type'] ?? '' ) ) {
+			wp_clean_plugins_cache( true );
 			$after = get_plugins();
 			foreach ( $after as $plugin_file => $plugin_data ) {
 				if ( ! isset( $before[ $plugin_file ] ) ) {
@@ -470,7 +471,16 @@ final class WP_Quick_Install {
 
 		$installed = get_plugins();
 		$results   = array();
-		foreach ( array_unique( $requested ) as $plugin_file ) {
+		$seen      = array();
+		foreach ( $requested as $plugin_file ) {
+			if ( ! is_string( $plugin_file ) ) {
+				$results[] = array( 'file' => '', 'success' => false, 'message' => __( 'The selected plugin is no longer available.', 'wp-quick-install' ) );
+				continue;
+			}
+			if ( isset( $seen[ $plugin_file ] ) ) {
+				continue;
+			}
+			$seen[ $plugin_file ] = true;
 			if ( ! is_string( $plugin_file ) || '' === $plugin_file || validate_file( $plugin_file ) || ! isset( $installed[ $plugin_file ] ) ) {
 				$results[] = array(
 					'file'    => is_string( $plugin_file ) ? $plugin_file : '',
