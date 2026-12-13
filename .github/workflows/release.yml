@@ -135,6 +135,25 @@ jobs:
             }
             echo "WP Quick Install activated successfully.\\n";
           '
+      - name: Verify Polish translations load for the active locale
+        run: |
+          npx --yes --package=@wordpress/env wp-env run cli wp eval '
+            if ( ! is_readable( WP_PLUGIN_DIR . "/wp-quick-install/languages/wp-quick-install-pl_PL.mo" ) ) {
+              fwrite( STDERR, "The packaged Polish MO translation file is missing.\\n" );
+              exit( 1 );
+            }
+            if ( ! switch_to_locale( "pl_PL" ) ) {
+              fwrite( STDERR, "Could not switch WordPress to the Polish locale.\\n" );
+              exit( 1 );
+            }
+            $translated = __( "Quick Install", "wp-quick-install" );
+            restore_previous_locale();
+            if ( "Szybka instalacja" !== $translated ) {
+              fwrite( STDERR, "WP Quick Install did not load its bundled Polish translation; got: " . $translated . "\\n" );
+              exit( 1 );
+            }
+            echo "Bundled Polish translations load correctly when WordPress switches to pl_PL.\\n";
+          '
       - name: Verify AJAX installation and activation hooks
         run: |
           npx --yes --package=@wordpress/env wp-env run cli wp eval '
@@ -656,6 +675,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Compile Polish translations for the PR package
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/wpqi-i18n"
+          "$RUNNER_TEMP/wpqi-i18n/bin/pip" install --disable-pip-version-check polib==1.2.0
+          "$RUNNER_TEMP/wpqi-i18n/bin/python" - <<'PY'
+          from pathlib import Path
+          import polib
+
+          source = Path("languages/wp-quick-install-pl_PL.po")
+          target = Path("languages/wp-quick-install-pl_PL.mo")
+          catalog = polib.pofile(str(source), check_for_duplicates=True)
+          catalog.save_as_mofile(str(target))
+          if not target.is_file() or target.stat().st_size == 0:
+              raise SystemExit("Compiled Polish translation file is missing or empty.")
+          PY
       - name: Build PR ZIP
         run: |
           mkdir -p dist/wp-quick-install
